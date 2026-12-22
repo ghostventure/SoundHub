@@ -1,0 +1,17 @@
+# SoundHub for macOS — Change Notes
+
+## Unreleased · 2026-12-21
+
+- Added File menu actions for creating SoundHub songs and SoundCloud playlists, uploading SoundCloud tracks, downloading selected song audio, and refreshing uploads.
+- Added SoundHub app-menu actions for Settings/Profile, MyHub, SoundCloud library, connect, and sign out.
+- Added keyboard shortcuts for search, playback, navigation, song/playlist creation, uploads, downloads, and library refresh.
+- Added whole-playlist playback and queueing, plus multi-select queueing in selection order with per-track resolution progress and error feedback.
+- Added drag reordering for upcoming queue items while shuffle is off.
+- Added a persistent compact-row option, lazy SoundCloud track rows, visible/total track counts, and a reset action when filters produce no matches.
+- Cached catalog search suggestion values to avoid rebuilding the suggestion source for every keystroke.
+
+### Verification
+
+- `xcodebuild -project macos/SoundHub/SoundHub.xcodeproj -scheme SoundHub -configuration Debug build` succeeded on the development Mac.
+- The rebuilt app was installed in `~/Applications/SoundHub.app` and launched.
+- Full end-to-end SoundCloud or hosted SoundHub service behavior was not exercised as part of this UI pass.

@@ -11,6 +11,8 @@ struct SoundHubSong: Decodable, Identifiable, Hashable {
     let description: String?
     let url: String?
     let like: Int
+    let upvote: Int?
+    let vote: Int?
     let forks: Int
     let rootId: String
     let parentId: String?
@@ -19,7 +21,7 @@ struct SoundHubSong: Decodable, Identifiable, Hashable {
 
     private enum CodingKeys: String, CodingKey {
         case uuid, title, genre, author, authorName, authorPic, description, url
-        case like, forks, rootId, parentId
+        case like, upvote, vote, forks, rootId, parentId
     }
 
     init(from decoder: Decoder) throws {
@@ -33,6 +35,8 @@ struct SoundHubSong: Decodable, Identifiable, Hashable {
         description = try values.decodeIfPresent(String.self, forKey: .description)
         url = try values.decodeIfPresent(String.self, forKey: .url)
         like = try values.decodeIfPresent(Int.self, forKey: .like) ?? 0
+        upvote = try values.decodeIfPresent(Int.self, forKey: .upvote)
+        vote = try values.decodeIfPresent(Int.self, forKey: .vote)
         forks = try values.decodeIfPresent(Int.self, forKey: .forks) ?? 0
         rootId = try values.decode(String.self, forKey: .rootId)
         parentId = try values.decodeIfPresent(String.self, forKey: .parentId)

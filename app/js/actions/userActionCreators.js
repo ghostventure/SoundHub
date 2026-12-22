@@ -50,11 +50,14 @@ export default ({
   },
 
   logoutUser (callback) {
-    Dispatcher.dispatch({
-      type: ActionType.LOGOUT,
-      message: 'Logout successful',
-    });
-    callback();
+    let finish = () => {
+      Dispatcher.dispatch({
+        type: ActionType.LOGOUT,
+        message: 'Logout successful',
+      });
+      if (callback) callback();
+    };
+    Utils.simplePost('/logout', {}).then(finish).catch(finish);
   },
 
   getUser(userID){

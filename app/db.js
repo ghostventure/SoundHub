@@ -2,17 +2,19 @@
 'use strict';
 
 var Sequelize = require('sequelize');
-// var orm = new Sequelize(process.env.DATABASE_URL || 'sqlite://SoundHub.sqlite');
-var orm = new Sequelize('soundhub', 'topo', 'topo', {
-  host: 'localhost',
-  dialect: 'mariadb',
-
-  pool: {
-    max: 5,
-    min: 0,
-    idle: 10000
-  }
-});
+var path = require('path');
+var orm;
+if (process.env.DATABASE_URL) {
+  orm = new Sequelize(process.env.DATABASE_URL);
+} else if (process.env.NODE_ENV === 'production') {
+  throw new Error('DATABASE_URL must be configured in production.');
+} else {
+  orm = new Sequelize('soundhub_dev', null, null, {
+    dialect: 'sqlite',
+    storage: path.join(__dirname, 'SoundHub.sqlite'),
+    logging: false
+  });
+}
 var bcrypt = require('bcrypt');
 var promise = require('bluebird');
 var compare = promise.promisify(bcrypt.compare);
@@ -36,7 +38,7 @@ var SongNode = orm.define('songNodes', {
 });
 
 var User = orm.define('users', {
-  username: { type: Sequelize.STRING, allowNull: false },
+  username: { type: Sequelize.STRING, allowNull: false, unique: 'users_username_unique' },
   password: { type: Sequelize.STRING, allowNull: false },
   email: { type: Sequelize.STRING, allowNull: true },
   profilePic: { type: Sequelize.STRING, defaultValue: 'https://s3-us-west-2.amazonaws.com/soundhub/a09c6b4f-d38d-45ea-a533-d923ee68b305_placeholder.jpg' }
@@ -61,32 +63,35 @@ var Upvote = orm.define('upvotes', {
   upvote: { type: Sequelize.INTEGER, allowNull: true }
 })
 
-orm.sync();
+// Expose initialization so the server can wait for all core tables before it
+// accepts requests. Starting the listener before this promise settles caused
+// first requests to race table creation on a cold database.
+var ready = orm.sync();
 
 /** AUTH FUNCTIONS **/
 
 var login = function(username, password, callback) {
   var response = {};
   response.success = false;
-  var hashedPw;
-  var userObj;
-  User.findAll({
+  User.findOne({
     where: {
       username: username
     }
-  }).then(function(obj) {
-    userObj = obj;
-    hashedPw = obj[0].dataValues.password;
-  }).then(function(obj) {
-    return compare(password, hashedPw)
-      .then(function(data) { //data = bool from compare
-        if (data) {
-          response.user = userObj;
-        }
-        response.success = data;
-        callback(response);
-      })
-  })
+  }).then(function(user) {
+    if (!user) {
+      callback(response);
+      return;
+    }
+    return compare(password, user.dataValues.password).then(function(matches) {
+      // Keep the legacy web client's historical array response shape. The
+      // v2 API's publicUser helper also accepts this shape.
+      if (matches) response.user = [user];
+      response.success = matches;
+      callback(response);
+    });
+  }).catch(function(error) {
+    callback(response, error);
+  });
 };
 
 var signup = function(username, password, email, callback) {
@@ -102,10 +107,14 @@ var signup = function(username, password, email, callback) {
     if(exists === null) {
       return bcrypt.genSalt(10, function(err, salt) {
         if (err) {
-          console.log(err);
+          callback(response, err);
           return;
         }
         bcrypt.hash(password, salt, function(err, hash) {
+          if (err) {
+            callback(response, err);
+            return;
+          }
           User.create({
               username: username,
               password: hash,
@@ -114,14 +123,21 @@ var signup = function(username, password, email, callback) {
               response.userData = userData;
               response.success = true;
               callback(response);
-            })
-        })
-      })
+            }).catch(function(createError) {
+              if (createError && createError.name === 'SequelizeUniqueConstraintError') {
+                response.success = false;
+                callback(response);
+              } else {
+                callback(response, createError);
+              }
+            });
+        });
+      });
     } else {
       response.success = false;
       callback(response);
     }
-  })
+  }).catch(function(error) { callback(response, error); });
 };
 
 var getuser = function(userId, callback) {
@@ -130,8 +146,14 @@ var getuser = function(userId, callback) {
   )
   .then(function(data) {
     callback(data);
-  })
+  }).catch(function(error) { callback(null, error); });
 }
+
+var getUserByUsername = function(username, callback) {
+  User.findOne({where: {username: username}})
+    .then(function(data) { callback(data); })
+    .catch(function(error) { callback(null, error); });
+};
 
 var updateUsername = function(userId, newname, callback) {
   User.update({
@@ -142,14 +164,14 @@ var updateUsername = function(userId, newname, callback) {
     }
   })
   .then(function() {
-    SongNode.update(
+    return SongNode.update(
     {authorName: newname}, 
     {where: {author: userId}}
     )
     .then(function(data) {
       callback(data);
     })
-  })
+  }).catch(function(error) { callback(null, error); });
 }
 
 var updateImg = function(userId, imgUrl, callback) {
@@ -161,23 +183,27 @@ var updateImg = function(userId, imgUrl, callback) {
     }
   })
   .then(function() {
-    SongNode.update(
+    return SongNode.update(
       {authorPic: imgUrl},
       {where: {author: userId}}
     )
     .then(function(data) {
       callback(data);
     })
-  })
+  }).catch(function(error) { callback(null, error); });
 }
 
 var updatePassword = function(userId, newPass, callback) {
   return bcrypt.genSalt(10, function(err, salt) {
     if (err) {
-      console.log(err);
+      callback(null, err);
       return;
     }
     bcrypt.hash(newPass, salt, function(err, hash) {
+      if (err) {
+        callback(null, err);
+        return;
+      }
       User.update({
         password: hash
       }, {
@@ -187,16 +213,18 @@ var updatePassword = function(userId, newPass, callback) {
       })
       .then(function(data) {
         callback(data);
-      })
+      }).catch(function(error) { callback(null, error); });
     })
   })
 }
 
 
 exports.orm = orm; //so testing suite can sync/drop test.sqlite
+exports.ready = ready;
 exports.login = login;
 exports.signup = signup;
 exports.getuser = getuser;
+exports.getUserByUsername = getUserByUsername;
 exports.updateUsername = updateUsername;
 exports.updateImg = updateImg;
 exports.updatePassword = updatePassword;
@@ -209,7 +237,7 @@ var addSong = function(title, genre, author, authorName, authorPic, description,
   var guid = uuid.v4();
   rootId = rootId || guid;
   parentId = parentId || null;
-  orm.sync().then(function() {
+  ready.then(function() {
     return SongNode.create({
       title: title,
       genre: genre,
@@ -224,7 +252,7 @@ var addSong = function(title, genre, author, authorName, authorPic, description,
     });
   }).then(function(song) {
     callback(song);
-  });
+  }).catch(function(error) { callback(null, error); });
 };
 
 var allSongs = function(callback) {
@@ -233,7 +261,15 @@ var allSongs = function(callback) {
   .then(function(data) {
     var songs = songCompiler(data);
     callback(songs);
-  })
+  }).catch(function(error) { callback(null, error); });
+};
+
+var getSongById = function(songId, callback) {
+  SongNode.findOne({
+    where: {uuid: songId}
+  }).then(function(song) {
+    callback(song);
+  }).catch(function(error) { callback(null, error); });
 };
 
 var allSongSort = function(order, page, callback) {
@@ -243,8 +279,26 @@ var allSongSort = function(order, page, callback) {
     order: 'songNodes.' + order + ' DESC',
   }).then(function(data) {
     callback(data);
-  })
+  }).catch(function(error) { callback(null, error); });
 }
+
+var searchSongs = function(term, order, page, callback) {
+  var pattern = '%' + term + '%';
+  SongNode.findAndCountAll({
+    where: {
+      $or: [
+        {title: {$like: pattern}},
+        {genre: {$like: pattern}},
+        {authorName: {$like: pattern}}
+      ]
+    },
+    offset: (page - 1) * 24,
+    limit: 24,
+    order: 'songNodes.' + order + ' DESC'
+  }).then(function(result) {
+    callback({songs: songCompiler(result.rows), number: result.count});
+  }).catch(function(error) { callback(null, error); });
+};
 
 var getNumSongs = function(callback) {
   orm.query('select count(*) from songNodes')
@@ -252,7 +306,7 @@ var getNumSongs = function(callback) {
     var copy = data.slice(0,1);
     var count = copy[0][0]['count(*)'];
     callback(count);
-  })
+  }).catch(function(error) { callback(null, error); });
 }
 
 var findSongsbyRoot = function(rootNodeId, callback) {
@@ -264,7 +318,7 @@ var findSongsbyRoot = function(rootNodeId, callback) {
   .then(function(data) {
     var treeNodes = songCompiler(data);
     callback(treeNodes);
-  })
+  }).catch(function(error) { callback(null, error); });
 };
 
 var mySongs = function(userID, callback) {
@@ -276,26 +330,29 @@ var mySongs = function(userID, callback) {
   .then(function(data) {
     var mySongs = songCompiler(data);
     callback(mySongs);
-  })
+  }).catch(function(error) { callback(null, error); });
 };
 
 var myForks = function(userId, callback) {
   orm.query(
     'select distinct songNodes.title, songNodes.author, songNodes.authorName, songNodes.authorPic, songNodes.uuid, songNodes.genre, songNodes.description, songNodes.like, songNodes.forks, songNodes.parentId, songNodes.rootId, songNodes.url from ' +
-    'forks inner join users on forks.userId = '+userId+
-    ' inner join songNodes on forks.songNodeId = songNodes.uuid;'
+    'forks inner join songNodes on forks.songNodeId = songNodes.uuid where forks.userId = :userId;',
+    {replacements: {userId: userId}}
   ).then(function(data) {
     callback(data.slice(0, (data.length - 1))[0]);
-  })
+  }).catch(function(error) { callback(null, error); });
 };
 
 var addFork = function(userId, songNodeId, callback) {
-  Fork.create({
-    userId: userId,
-    songNodeId: songNodeId
-  })
-  .then(function(forkData) {
-    SongNode.update(
+  Fork.findOrCreate({
+    where: {
+      userId: userId,
+      songNodeId: songNodeId
+    }
+  }).then(function(result) {
+    var forkData = result[0];
+    if (!result[1]) return callback(forkData);
+    return SongNode.update(
       {
         forks: Sequelize.literal('forks +1')
       },
@@ -304,19 +361,18 @@ var addFork = function(userId, songNodeId, callback) {
           uuid: songNodeId
         }
       }
-    )
-    callback(forkData);
-  });
+    ).then(function() { callback(forkData); });
+  }).catch(function(error) { callback(null, error); });
 };
 
 var myFavs = function(userId, callback) {  //I AM NOT MVP
   orm.query(
     'select distinct songNodes.title, songNodes.author, songNodes.authorName, songNodes.authorPic, songNodes.uuid, songNodes.genre, songNodes.description, songNodes.like, songNodes.forks, songNodes.parentId, songNodes.rootId, songNodes.url from ' +
-    'favorites join users on favorites.userId = '+userId+
-    ' join songNodes on favorites.songNodeId = songNodes.uuid;'
+    'favorites join songNodes on favorites.songNodeId = songNodes.uuid where favorites.userId = :userId;',
+    {replacements: {userId: userId}}
   ).then(function(data) {
     callback(data.slice(0, (data.length - 1))[0]);
-  })
+  }).catch(function(error) { callback(null, error); });
 };
 
 var addFav = function(userId, songNodeId, callback) {
@@ -328,17 +384,28 @@ var addFav = function(userId, songNodeId, callback) {
   })
   .then(function(forkData) {
     callback(forkData);
-  });
+  }).catch(function(error) { callback(null, error); });
+};
+
+var removeFav = function(userId, songNodeId, callback) {
+  Favorite.destroy({
+    where: {
+      userId: userId,
+      songNodeId: songNodeId
+    }
+  }).then(function(count) {
+    callback({removed: count > 0});
+  }).catch(function(error) { callback(null, error); });
 };
 
 var myVotes = function(userId, callback) {
   orm.query(
-    'select distinct songNodes.title, songNodes.author, songNodes.uuid, songNodes.genre, songNodes.description, upvotes.upvote, songNodes.forks, songNodes.parentId, songNodes.rootId, songNodes.url from ' +
-    'upvotes join users on upvotes.userId = '+userId+
-    ' join songNodes on upvotes.songNodeId = songNodes.uuid;'
+    'select distinct songNodes.title, songNodes.author, songNodes.authorName, songNodes.authorPic, songNodes.uuid, songNodes.genre, songNodes.description, songNodes.like, upvotes.upvote, songNodes.forks, songNodes.parentId, songNodes.rootId, songNodes.url from ' +
+    'upvotes join songNodes on upvotes.songNodeId = songNodes.uuid where upvotes.userId = :userId;',
+    {replacements: {userId: userId}}
   ).then(function(data) {
     callback(data.slice(0, (data.length - 1))[0]);
-  })
+  }).catch(function(error) { callback(null, error); });
 };
 
 var addVote = function(voteVal, userId, songNodeId, callback) {
@@ -347,50 +414,28 @@ var addVote = function(voteVal, userId, songNodeId, callback) {
       userId: userId,
       songNodeId: songNodeId
     }
-  })
-  .then(function(data) {
-    if (data[1]) {
-      Upvote.update({
-          upvote: voteVal
-        }, {
-          where: {
-           userId: userId,
-           songNodeId: songNodeId,
-          }
-        }
-      )
-      .then(function(data) {
-        updateVotes(songNodeId);
-        callback(data); // chained from upvote.update
-      })
-    } else {
-        if (data[0].dataValues.upvote !== voteVal) {
-          Upvote.update({
-              upvote: voteVal
-            }, {
-              where: {
-               userId: userId,
-               songNodeId: songNodeId,
-              }
-            }
-          )
-          .then(function(data) {
-            updateVotes(songNodeId);
-            callback(data); // chained from upvote.updat
-          })
-        } else {
-          callback(data)
-        }
+  }).then(function() {
+    return Upvote.update({
+      upvote: voteVal
+    }, {
+      where: {
+        userId: userId,
+        songNodeId: songNodeId
       }
-  })
-}
+    });
+  }).then(function(result) {
+    return updateVotes(songNodeId).then(function() { callback(result); });
+  }).catch(function(error) { callback(null, error); });
+};
 
 
 //*************************EXPORTS**************************//
 
 exports.addSong = addSong;
 exports.allSongs = allSongs;
+exports.getSongById = getSongById;
 exports.allSongSort = allSongSort;
+exports.searchSongs = searchSongs;
 exports.getNumSongs = getNumSongs;
 exports.findSongsbyRoot = findSongsbyRoot;
 exports.mySongs = mySongs;
@@ -398,6 +443,7 @@ exports.myForks = myForks;
 exports.addFork = addFork;
 exports.myFavs = myFavs;
 exports.addFav = addFav;
+exports.removeFav = removeFav;
 exports.myVotes = myVotes;
 exports.addVote = addVote;
 
@@ -408,7 +454,7 @@ exports.addVote = addVote;
 
 /* UPDATE SONG WITH LIKES TOTAL AFTER LIKE */
 var updateVotes = function(songNodeId) {
-  Upvote.findAll({
+  return Upvote.findAll({
     where: {
       songNodeId: songNodeId
     }
@@ -418,15 +464,15 @@ var updateVotes = function(songNodeId) {
     for (var x in data) {
       voteSum += data[x].dataValues.upvote
     }
-    SongNode.update({
+    return SongNode.update({
         like: voteSum
       }, {
         where: { 
           uuid: songNodeId
         }
       }
-    )
-  })
+    );
+  });
 }
 
 /* COMPILE/CLEAN QUERIED SONGS */

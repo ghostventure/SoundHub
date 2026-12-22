@@ -1,23 +1,41 @@
 # API integration phase
 
-The SwiftUI app persists its song-node catalog and member actions locally in Application Support. It can read paginated catalog data and selected song trees from a configured SoundHub service. Local member changes do not reach server data or other devices.
+The SwiftUI app persists preview data locally and now supports the versioned, authenticated SoundHub API in `app/nativeApiV2.js`. Configure the server origin in About; account sessions use an HttpOnly cookie, and credentials are sent only to HTTPS services (HTTP is allowed for localhost development).
 
 ## Existing SoundHub API
 
-The legacy Express service in `app/server.js` owns the SoundHub catalog and routes such as `GET /allSongs`, `POST /tree`, `/login`, `/mySongs`, and `/addSong`. The native About screen accepts a service base URL; Discover loads the server's 24-item `/allSongSort` pages and song trees load through `/tree`. A closed Swift sort enum limits the legacy sort key values. This is read-only integration: the client does not submit account credentials or member writes. The base URL is saved in macOS preferences and must be supplied by the operator; no production service origin is present in the repository.
+The native v2 API supports sign up/sign in/out, current user and profile updates, password changes with current-password verification, paged catalog and tree reads, MyHub collections, song/branch creation, favorites, and votes. Member IDs and author details come from the server session. Existing web routes remain unchanged. The base URL is saved in macOS preferences; no production service origin is present in the repository.
 
-Before enabling remote member actions, the service needs a supported authentication/session contract and authorization based on the authenticated principal. Current routes accept caller-supplied user IDs and author fields, and must not be used for native writes as-is. The Swift app must never connect directly to MariaDB or bundle database/S3 credentials.
+Production setup requires `SESSION_SECRET` and `DATABASE_URL`; set `TRUST_PROXY=1` when TLS terminates at a reverse proxy. Sessions and authentication throttling use shared Sequelize-backed tables. The server waits for the database, session table, and rate-limit table to initialize before opening its listening port; initialization failure is logged and the process exits instead of serving requests in a partially ready state. The server requires Node.js 20 or later. Legacy web routes still accept caller-supplied user IDs and must not be used for native writes. The Swift app must never connect directly to a database or bundle database/S3 credentials.
+
+## Native media upload
+
+The authenticated `POST /api/v2/uploads/sign` endpoint accepts `{kind, contentType, contentLength}` and returns a five-minute S3 presigned POST policy. The returned policy binds a server-generated key to the signed-in user, exact MIME type, and exact file size. Audio types are limited to 50 MiB; JPEG, PNG, and WebP profile images to 5 MiB. The client posts a multipart form containing every returned `fields` value and the file bytes to `uploadUrl`, then saves `publicURL` through the song or profile API. No AWS credentials are sent to the client.
+
+Configure `SOUNDHUB_S3_BUCKET`, `AWS_REGION` (or `AWS_DEFAULT_REGION`), and `SOUNDHUB_PUBLIC_MEDIA_BASE_URL`, plus AWS credentials through the runtime environment or an attached IAM role. For an S3-compatible service, set `SOUNDHUB_S3_ENDPOINT`; set `SOUNDHUB_S3_FORCE_PATH_STYLE=1` when its endpoint requires path-style bucket addressing. The bucket must permit the service role to sign/write these keys and the configured public media base must serve uploaded objects. No bucket credentials or production bucket are configured in this repository. The legacy `/s3` uploader remains separate and is not used by the native upload API.
 
 ## SoundCloud import
 
-The intended import flow is to submit a SoundCloud track URL, resolve its metadata, and create a SoundHub song from the returned fields. SoundCloud now requires OAuth access tokens for API requests; token acquisition uses registered app credentials and tokens must be cached/refreshed. Keep the client secret on the server and never embed it in the Swift app. The current Import screen is a local form only; it does not make SoundCloud requests.
+The SoundCloud page now supports connecting a personal SoundCloud account with OAuth authorization code + PKCE. Each user enters their own Client ID and Client Secret; the secret is stored in macOS Keychain. After the first successful login, the user chooses whether to save the OAuth session for automatic sign-in. With auto-login off, OAuth tokens stay in memory for the current app run and are requested again the next time it launches. The registered redirect URI must match `http://127.0.0.1:49832/callback`. After authorization, the app loads the user's `/me/tracks` library using linked pagination. This user authorization is required for account uploads; client-credentials tokens cannot access `/me` resources. The separate link resolver in `app/soundcloudResolver.js` still supports server-side client credentials for public track lookup and playback.
+
+## Native SoundCloud playback
+
+The Mac player requests `/tracks/{track_urn}/streams` with the signed-in user's OAuth token, preferring AAC HLS at 160 kbps, then 96 kbps, with the MP3 preview as a fallback. SoundCloud may return an authenticated API URL rather than a CDN URL. For those links, SoundHub issues a bounded sequence of `HEAD` requests to validated SoundCloud API stream paths, captures the redirect without following it automatically, and passes only a validated HTTPS SoundCloud CDN URL to AVPlayer. The OAuth token is sent only to `api.soundcloud.com`; it is not handed to AVPlayer or a redirect destination. An HTTP 401 marks the SoundCloud session as requiring sign-in. This follows SoundCloud's [stream URL authentication guidance](https://github.com/soundcloud/api/issues/478).
+
+Track playback runs in the native AVPlayer. Browser launches are limited to OAuth authorization and user-selected external links such as **Open on SoundCloud**; they are not part of audio playback.
 
 ## Current native interactions
 
-- Discover search, sort, song selection, local voting, favorites, and branching.
+- Discover full-catalog search with paged results, sort, song selection, voting, favorites, and branching.
 - Song Tree displays the parent/child lineage and supports selecting a version.
-- MyHub sections show locally created songs, branches, favorites, and votes.
-- Create allows adding a local song/branch and selecting a local audio file.
-- Profile name and HTTPS image URL persist locally; sign-in remains a local demo session.
-- Song, profile, vote, favorite, and branch changes are persisted on this Mac. Member mutations, credentials, SoundCloud metadata, and uploads are not sent to a server.
-- When a service URL is configured from About, Discover loads the server's paginated catalog and Song Tree refreshes the selected root through `/tree`. Locally created songs remain appended on this Mac. The native app still does not authenticate or send mutations to the legacy backend.
+- Song Tree renders an interactive graph with drag panning and pinch/button zoom. Selecting a playable version starts playback.
+- MyHub sections show locally stored or remotely synced songs, branches, favorites, and votes.
+- Create adds songs and branches locally or to an authenticated SoundHub account. Selected audio files are copied asynchronously into Application Support; for an authenticated account, the app uploads them through the signed v2 flow and attaches the returned public URL.
+- Profile name, HTTPS image URL, and password can be updated locally or remotely after sign-in. A selected profile image is uploaded through the signed v2 flow.
+- Preview member actions persist on this Mac. Authenticated remote member actions use the v2 service and are not copied into the local preview store.
+- Discover queries the full service catalog through searchable 24-song v2 pages, and Song Tree refreshes roots through v2 routes. Account sessions can be restored from the session cookie.
+- My Music and Branches provide a save dialog for available local or HTTPS audio. SoundCloud permalinks are not treated as downloadable audio.
+- When an HTTPS service URL is configured, song shares use its `/tree/<root>&<song>` website route, matching the legacy client. Local preview shares use `soundhub://tree/<root>&<song>`. The native app accepts both URL forms; opening HTTPS links directly in the app still requires an Associated Domains entitlement and matching `apple-app-site-association` file.
+- The AVPlayer bar supports play/pause, previous/next, seek, elapsed/duration, and volume for available audio URLs.
+- The File menu exposes native song and playlist creation, SoundCloud uploads, selected-song audio download, and SoundCloud library refresh. The SoundHub app menu links to Profile, MyHub, and SoundCloud account actions.
+- SoundCloud library rows load lazily and support compact density, filter reset recovery, multi-select queueing, and whole-playlist playback or queueing. The queue supports drag reordering when shuffle is off.
