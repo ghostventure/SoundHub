@@ -23,11 +23,12 @@ Each person uses their own SoundCloud app credentials. SoundHub does not ask for
 Open **SoundCloud** in the sidebar. The segmented library control switches between:
 
 - **Uploads** — tracks uploaded to the connected SoundCloud account.
+- **Explore** — search SoundCloud's public track catalog and page through matching results.
 - **Likes** — tracks liked on SoundCloud.
 - **Recently Played** — SoundCloud’s recent history combined with tracks played in SoundHub. SoundCloud supplies up to 25 recent tracks; SoundHub keeps up to 50 local play-history entries.
 - **Playlists** — personal playlists stored on this Mac. These playlists do not change your SoundCloud playlists.
 
-Use the search box to search the selected collection. The **Sort** menu supports newest, title, and duration. **Filter** narrows the list by genre, visibility, and duration. Use **Refresh** and **Load more** to update paged collections.
+Use **Explore** to search public SoundCloud tracks; results are debounced while you type and can be paged with **Load more results**. In your other sections, the search box filters the selected collection locally. The **Sort** menu supports newest, title, and duration. **Filter** narrows the list by genre, visibility, and duration. Use **Refresh** and **Load more** to update paged collections.
 
 Select the information button on a track for artwork, artist, genre, duration, visibility, description, and its SoundCloud link. Public tracks also offer **Create SoundHub song** when a SoundHub server is configured. Uploads have an edit button and an **Add to playlist** menu.
 
@@ -49,7 +50,7 @@ Create a playlist under **Playlists**, or add a track from **Uploads**. Open a p
 
 ### Upload and edit
 
-Use **Upload track** to choose an audio file, enter its title and optional artist, genre, and description, choose public or private visibility, and watch upload progress. From **Uploads**, use the pencil button to edit an existing track’s details and visibility.
+Use **Upload track** to choose an audio file, enter its title and optional artist, genre, and description, optionally attach JPG or PNG cover art up to 2 MB, choose public or private visibility, review the details, and watch upload progress. Large audio files are streamed from disk during upload. From **Uploads**, use the pencil button to edit an existing track’s details and visibility.
 
 Upload and edit access depends on SoundCloud authorizing the registered app and the connected account. If SoundCloud rejects an action, check the message shown in the app and verify the account and app permissions in SoundCloud.
 

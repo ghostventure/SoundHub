@@ -44,11 +44,12 @@ strong { color: #173c31; }
 <p>Open <strong>SoundCloud</strong> in the sidebar. The segmented library control switches between:</p>
 <ul>
 <li><strong>Uploads</strong> — tracks uploaded to the connected SoundCloud account.</li>
+<li><strong>Explore</strong> — search SoundCloud&#x27;s public track catalog and page through matching results.</li>
 <li><strong>Likes</strong> — tracks liked on SoundCloud.</li>
 <li><strong>Recently Played</strong> — SoundCloud’s recent history combined with tracks played in SoundHub. SoundCloud supplies up to 25 recent tracks; SoundHub keeps up to 50 local play-history entries.</li>
 <li><strong>Playlists</strong> — personal playlists stored on this Mac. These playlists do not change your SoundCloud playlists.</li>
 </ul>
-<p>Use the search box to search the selected collection. The <strong>Sort</strong> menu supports newest, title, and duration. <strong>Filter</strong> narrows the list by genre, visibility, and duration. Use <strong>Refresh</strong> and <strong>Load more</strong> to update paged collections.</p>
+<p>Use <strong>Explore</strong> to search public SoundCloud tracks; results are debounced while you type and can be paged with <strong>Load more results</strong>. In your other sections, the search box filters the selected collection locally. The <strong>Sort</strong> menu supports newest, title, and duration. <strong>Filter</strong> narrows the list by genre, visibility, and duration. Use <strong>Refresh</strong> and <strong>Load more</strong> to update paged collections.</p>
 <p>Select the information button on a track for artwork, artist, genre, duration, visibility, description, and its SoundCloud link. Public tracks also offer <strong>Create SoundHub song</strong> when a SoundHub server is configured. Uploads have an edit button and an <strong>Add to playlist</strong> menu.</p>
 <h2>Play and organize tracks</h2>
 <ul>
@@ -64,7 +65,7 @@ strong { color: #173c31; }
 <h3>Personal playlists</h3>
 <p>Create a playlist under <strong>Playlists</strong>, or add a track from <strong>Uploads</strong>. Open a playlist to play all tracks, add all tracks to the current queue, or select and queue some tracks. You can reorder or remove tracks, pin playlists, and duplicate them. Playlist metadata is saved in <code>~/Library/Application Support/SoundHub/soundcloud-playlists.json</code>; the app does not copy the audio file.</p>
 <h3>Upload and edit</h3>
-<p>Use <strong>Upload track</strong> to choose an audio file, enter its title and optional artist, genre, and description, choose public or private visibility, and watch upload progress. From <strong>Uploads</strong>, use the pencil button to edit an existing track’s details and visibility.</p>
+<p>Use <strong>Upload track</strong> to choose an audio file, enter its title and optional artist, genre, and description, optionally attach JPG or PNG cover art up to 2 MB, choose public or private visibility, review the details, and watch upload progress. Large audio files are streamed from disk during upload. From <strong>Uploads</strong>, use the pencil button to edit an existing track’s details and visibility.</p>
 <p>Upload and edit access depends on SoundCloud authorizing the registered app and the connected account. If SoundCloud rejects an action, check the message shown in the app and verify the account and app permissions in SoundCloud.</p>
 <h3>Import a public track into SoundHub</h3>
 <p>Open a public SoundCloud track&#x27;s action menu or track details and choose <strong>Create SoundHub song</strong>. SoundHub opens Create with the track&#x27;s artist, genre, description, and permalink. It suggests a title that follows SoundHub&#x27;s 3–15 character title rules; review or edit it before saving. The original SoundCloud title and artist are retained in the SoundHub description. SoundHub saves the SoundCloud permalink as the track source, so it does not copy or upload the audio file.</p>

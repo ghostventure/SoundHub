@@ -69,6 +69,7 @@ final class SoundCloudAccountModel: ObservableObject {
     @Published private(set) var avatarURL = UserDefaults.standard.string(forKey: "SoundCloudAvatarURL")
     @Published private(set) var tracks: [SoundCloudLibraryTrack] = []
     @Published private(set) var likedTracks: [SoundCloudLibraryTrack] = []
+    @Published private(set) var searchResults: [SoundCloudLibraryTrack] = []
     @Published private(set) var recentlyPlayedTracks: [SoundCloudLibraryTrack] = []
     @Published private(set) var isConnected = false
     @Published private(set) var needsSignIn = false
@@ -85,6 +86,8 @@ final class SoundCloudAccountModel: ObservableObject {
     private var tokens: StoredTokens?
     private var nextTracksURL: URL?
     private var nextLikedTracksURL: URL?
+    private var nextSearchURL: URL?
+    private var activeSearchQuery = ""
 
     private static let uploadsCacheKey = "SoundCloudUploadsCache"
     private static let likedTracksCacheKey = "SoundCloudLikedTracksCache"
@@ -116,6 +119,55 @@ final class SoundCloudAccountModel: ObservableObject {
     var hasSavedSecret: Bool { keychainRead(String.self, account: secretAccount) != nil }
     var hasMoreTracks: Bool { nextTracksURL != nil }
     var hasMoreLikedTracks: Bool { nextLikedTracksURL != nil }
+    var hasMoreSearchResults: Bool { nextSearchURL != nil }
+
+    /// Searches SoundCloud's public track catalog through the authenticated API.
+    /// A generation token prevents a slower response to an old query replacing newer results.
+    func searchTracks(query: String) async {
+        let cleanQuery = query.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !cleanQuery.isEmpty else {
+            activeSearchQuery = ""
+            searchResults = []
+            nextSearchURL = nil
+            return
+        }
+        guard isConnected, !isBusy else { return }
+        let reset = activeSearchQuery != cleanQuery
+        if reset {
+            activeSearchQuery = cleanQuery
+            searchResults = []
+            nextSearchURL = nil
+        }
+        guard reset || nextSearchURL != nil else { return }
+        let pageURL: URL
+        if reset {
+            var components = URLComponents(string: "https://api.soundcloud.com/tracks")!
+            components.queryItems = [URLQueryItem(name: "q", value: cleanQuery),
+                                     URLQueryItem(name: "limit", value: "50"),
+                                     URLQueryItem(name: "linked_partitioning", value: "true")]
+            guard let url = components.url else { return }
+            pageURL = url
+        } else if let nextSearchURL {
+            pageURL = nextSearchURL
+        } else { return }
+        isBusy = true
+        errorMessage = nil
+        defer { isBusy = false }
+        do {
+            let token = try await validAccessToken()
+            let page: SoundCloudTrackPage = try await request(pageURL, token: token)
+            guard activeSearchQuery == cleanQuery else { return }
+            var knownIDs = Set(reset ? [] : searchResults.map(\.id))
+            if reset { searchResults = [] }
+            searchResults.append(contentsOf: page.collection.filter { knownIDs.insert($0.id).inserted })
+            nextSearchURL = Self.allowedNextTracksURL(page.nextHref, path: "/tracks")
+        } catch {
+            errorMessage = error.localizedDescription
+            if Self.isAuthenticationFailure(error) { isConnected = false; needsSignIn = true }
+        }
+    }
+
+    func loadMoreSearchResults() async { await searchTracks(query: activeSearchQuery) }
 
     /// Loads the authenticated user's SoundCloud likes. The endpoint is part of
     /// the official API; SoundCloud decides whether a given application token
@@ -237,8 +289,17 @@ final class SoundCloudAccountModel: ObservableObject {
     /// The multipart body is written to a temporary file so large audio assets
     /// are not loaded into memory all at once.
     func uploadTrack(fileURL: URL, title: String, artist: String?, description: String?,
-                     genre: String?, isPublic: Bool) async throws -> SoundCloudLibraryTrack {
+                     genre: String?, isPublic: Bool, artworkURL: URL? = nil) async throws -> SoundCloudLibraryTrack {
         guard isConnected else { throw SoundCloudAccountError.notConnected }
+        if let artworkURL {
+            guard artworkURL.isFileURL,
+                  let attributes = try? FileManager.default.attributesOfItem(atPath: artworkURL.path),
+                  let size = attributes[.size] as? NSNumber, size.int64Value > 0,
+                  size.int64Value <= 2 * 1024 * 1024,
+                  Self.artworkMIMEType(for: artworkURL.pathExtension) != nil else {
+                throw SoundCloudAccountError.invalidUpload("Choose a JPG or PNG cover image under 2 MB.")
+            }
+        }
         guard !isBusy else { throw SoundCloudAccountError.busy }
         let cleanTitle = title.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !cleanTitle.isEmpty, cleanTitle.count <= 100 else {
@@ -265,6 +326,8 @@ final class SoundCloudAccountModel: ObservableObject {
 
         let didStartAccess = fileURL.startAccessingSecurityScopedResource()
         defer { if didStartAccess { fileURL.stopAccessingSecurityScopedResource() } }
+        let didStartArtworkAccess = artworkURL?.startAccessingSecurityScopedResource() ?? false
+        defer { if didStartArtworkAccess { artworkURL?.stopAccessingSecurityScopedResource() } }
 
         let fields = Self.uploadFields(title: cleanTitle,
                                        artist: artist?.trimmingCharacters(in: .whitespacesAndNewlines),
@@ -272,7 +335,7 @@ final class SoundCloudAccountModel: ObservableObject {
                                        genre: genre,
                                        sharing: isPublic ? "public" : "private")
         let preparationTask = Task.detached(priority: .userInitiated) {
-            try Self.makeMultipartBody(sourceURL: fileURL, mimeType: mimeType, fields: fields)
+            try Self.makeMultipartBody(sourceURL: fileURL, mimeType: mimeType, fields: fields, artworkURL: artworkURL)
         }
         let bodyFileURL: URL
         let contentType: String
@@ -725,8 +788,12 @@ final class SoundCloudAccountModel: ObservableObject {
         return fields
     }
 
+    nonisolated private static func artworkMIMEType(for extensionName: String) -> String? {
+        switch extensionName.lowercased() { case "jpg", "jpeg": "image/jpeg"; case "png": "image/png"; default: nil }
+    }
+
     nonisolated private static func makeMultipartBody(sourceURL: URL, mimeType: String,
-                                                      fields: [String: String]) throws -> (URL, String) {
+                                                      fields: [String: String], artworkURL: URL? = nil) throws -> (URL, String) {
         let boundary = "SoundHub-\(UUID().uuidString)"
         let bodyURL = FileManager.default.temporaryDirectory
             .appendingPathComponent("soundhub-upload-\(UUID().uuidString).multipart")
@@ -756,7 +823,15 @@ final class SoundCloudAccountModel: ObservableObject {
             try Task.checkCancellation()
             try output.write(contentsOf: chunk)
         }
-        try write("\r\n--\(boundary)--\r\n")
+        try write("\r\n")
+        if let artworkURL, let artworkMIME = artworkMIMEType(for: artworkURL.pathExtension),
+           let artwork = try? Data(contentsOf: artworkURL), artwork.count <= 2 * 1024 * 1024 {
+            let safeExtension = artworkURL.pathExtension.lowercased() == "jpeg" ? "jpg" : artworkURL.pathExtension.lowercased()
+            try write("--\(boundary)\r\nContent-Disposition: form-data; name=\"track[artwork_data]\"; filename=\"soundhub-artwork.\(safeExtension)\"\r\nContent-Type: \(artworkMIME)\r\n\r\n")
+            try output.write(contentsOf: artwork)
+            try write("\r\n")
+        }
+        try write("--\(boundary)--\r\n")
         keepBody = true
         return (bodyURL, "multipart/form-data; boundary=\(boundary)")
     }

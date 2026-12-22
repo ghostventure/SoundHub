@@ -951,6 +951,7 @@ private enum SoundCloudTrackSort: String, CaseIterable, Identifiable {
 }
 
 private enum SoundCloudLibrarySection: String, CaseIterable, Identifiable {
+    case explore = "Explore"
     case uploads = "Uploads"
     case likes = "Likes"
     case recent = "Recently Played"
@@ -1741,7 +1742,7 @@ private struct SoundHubWindow: View {
         HStack {
             HStack(spacing: 9) {
                 Image(systemName: "magnifyingglass").foregroundStyle(SoundHubPalette.muted)
-                TextField(page == .soundCloud ? "Search your SoundCloud uploads" : "Search songs, creators, or genres", text: $searchText)
+                TextField(page == .soundCloud ? "Search SoundCloud tracks or your library" : "Search songs, creators, or genres", text: $searchText)
                     .textFieldStyle(.plain).font(.system(size: 12))
                     .focused($searchFieldFocused)
                     .accessibilityLabel("Search songs, creators, or genres")
@@ -3153,6 +3154,7 @@ private struct SoundCloudLibraryView: View {
     @Binding var showingUploadSheet: Bool
     @Binding var showingNewPlaylistSheet: Bool
     @State private var section = SoundCloudLibrarySection.uploads
+    @State private var searchTask: Task<Void, Never>?
     @State private var sort = SoundCloudTrackSort(
         rawValue: UserDefaults.standard.string(forKey: "SoundHubSoundCloudTrackSort") ?? ""
     ) ?? .newest
@@ -3203,6 +3205,7 @@ private struct SoundCloudLibraryView: View {
 
     private var sectionTracks: [SoundCloudLibraryTrack] {
         switch section {
+        case .explore: soundCloudAccount.searchResults
         case .uploads: soundCloudAccount.tracks
         case .likes: soundCloudAccount.likedTracks
         case .recent: soundCloudAccount.recentlyPlayedTracks
@@ -3626,31 +3629,7 @@ private struct SoundCloudLibraryView: View {
                             .background(SoundHubPalette.background, in: RoundedRectangle(cornerRadius: 9))
                         }
                         }
-                        if section == .uploads && soundCloudAccount.hasMoreTracks {
-                            Button {
-                                Task { await soundCloudAccount.loadMore() }
-                            } label: {
-                                HStack {
-                                    Spacer()
-                                    if soundCloudAccount.isBusy { ProgressView().controlSize(.small) }
-                                    Text(soundCloudAccount.isBusy ? "Loading…" : "Load more uploads")
-                                    Spacer()
-                                }
-                            }
-                            .buttonStyle(.bordered).disabled(soundCloudAccount.isBusy)
-                        } else if section == .likes && soundCloudAccount.hasMoreLikedTracks {
-                            Button {
-                                Task { await soundCloudAccount.loadMoreLikedTracks() }
-                            } label: {
-                                HStack {
-                                    Spacer()
-                                    if soundCloudAccount.isBusy { ProgressView().controlSize(.small) }
-                                    Text(soundCloudAccount.isBusy ? "Loading…" : "Load more liked tracks")
-                                    Spacer()
-                                }
-                            }
-                            .buttonStyle(.bordered).disabled(soundCloudAccount.isBusy)
-                        }
+                        loadMoreLibraryButton
                         if section != .playlists && soundCloudAccount.isConnected && sectionTracks.isEmpty && !soundCloudAccount.isBusy {
                             VStack(spacing: 8) {
                                 Image(systemName: "waveform").font(.system(size: 25)).foregroundStyle(SoundHubPalette.muted)
@@ -3704,6 +3683,9 @@ private struct SoundCloudLibraryView: View {
             isSelectingTracks = false
             selectedTrackIDs.removeAll()
             Task { await refreshCurrentSection() }
+        }
+        .onChange(of: searchText) { query in
+            scheduleExploreSearch(query)
         }
         .onChange(of: selectedPlaylistID) { _ in
             isSelectingTracks = false
@@ -3759,8 +3741,42 @@ private struct SoundCloudLibraryView: View {
         }
     }
 
+    private func scheduleExploreSearch(_ query: String) {
+        guard section == .explore else { return }
+        searchTask?.cancel()
+        let trimmedQuery = query.trimmingCharacters(in: .whitespacesAndNewlines)
+        searchTask = Task {
+            do { try await Task.sleep(nanoseconds: 350_000_000) }
+            catch { return }
+            guard !Task.isCancelled else { return }
+            while soundCloudAccount.isBusy && !Task.isCancelled {
+                try? await Task.sleep(nanoseconds: 100_000_000)
+            }
+            guard !Task.isCancelled else { return }
+            await soundCloudAccount.searchTracks(query: trimmedQuery)
+        }
+    }
+
+    @ViewBuilder
+    private var loadMoreLibraryButton: some View {
+        if section == .uploads && soundCloudAccount.hasMoreTracks {
+            Button { Task { await soundCloudAccount.loadMore() } } label: {
+                HStack { Spacer(); if soundCloudAccount.isBusy { ProgressView().controlSize(.small) }; Text(soundCloudAccount.isBusy ? "Loading…" : "Load more uploads"); Spacer() }
+            }.buttonStyle(.bordered).disabled(soundCloudAccount.isBusy)
+        } else if section == .likes && soundCloudAccount.hasMoreLikedTracks {
+            Button { Task { await soundCloudAccount.loadMoreLikedTracks() } } label: {
+                HStack { Spacer(); if soundCloudAccount.isBusy { ProgressView().controlSize(.small) }; Text(soundCloudAccount.isBusy ? "Loading…" : "Load more liked tracks"); Spacer() }
+            }.buttonStyle(.bordered).disabled(soundCloudAccount.isBusy)
+        } else if section == .explore && soundCloudAccount.hasMoreSearchResults {
+            Button { Task { await soundCloudAccount.loadMoreSearchResults() } } label: {
+                HStack { Spacer(); if soundCloudAccount.isBusy { ProgressView().controlSize(.small) }; Text(soundCloudAccount.isBusy ? "Loading…" : "Load more results"); Spacer() }
+            }.buttonStyle(.bordered).disabled(soundCloudAccount.isBusy)
+        }
+    }
+
     private var emptyTitle: String {
         switch section {
+        case .explore: searchText.isEmpty ? "Search SoundCloud" : "No tracks found"
         case .uploads: "No uploads yet"
         case .likes: "No liked tracks found"
         case .recent: "Nothing played recently"
@@ -3770,6 +3786,9 @@ private struct SoundCloudLibraryView: View {
 
     private var emptyMessage: String {
         switch section {
+        case .explore: searchText.isEmpty
+            ? "Search public SoundCloud tracks by title, artist, or genre."
+            : "Try another search or broaden the terms."
         case .uploads: "Tracks you upload to SoundCloud will appear here."
         case .likes: "Tracks you like on SoundCloud will appear here."
         case .recent: "Play a SoundCloud track and it will appear in your history."
@@ -3835,6 +3854,7 @@ private struct SoundCloudLibraryView: View {
 
     private func refreshCurrentSection() async {
         switch section {
+        case .explore: await soundCloudAccount.searchTracks(query: searchText)
         case .uploads: await soundCloudAccount.loadUploads()
         case .likes: await soundCloudAccount.loadLikedTracks()
         case .recent: await soundCloudAccount.loadRecentlyPlayed()
@@ -4018,12 +4038,14 @@ private struct SoundCloudUploadSheet: View {
     @EnvironmentObject private var account: SoundCloudAccountModel
     @Environment(\.dismiss) private var dismiss
     @State private var audioURL: URL?
+    @State private var artworkURL: URL?
     @State private var title = ""
     @State private var artist = ""
     @State private var description = ""
     @State private var genre = ""
     @State private var isPublic = true
     @State private var showingFilePicker = false
+    @State private var showingArtworkPicker = false
     @State private var uploadError: String?
     @State private var isUploading = false
     @State private var isCancellingUpload = false
@@ -4049,6 +4071,7 @@ private struct SoundCloudUploadSheet: View {
                 VStack(alignment: .leading, spacing: 11) {
                     Text("Review before uploading").font(.system(size: 13, weight: .semibold))
                     reviewRow("Audio file", value: audioURL?.lastPathComponent ?? "No file selected", symbol: "waveform")
+                    reviewRow("Cover art", value: artworkURL?.lastPathComponent ?? "SoundCloud default", symbol: "photo")
                     reviewRow("Title", value: title.trimmingCharacters(in: .whitespacesAndNewlines), symbol: "textformat")
                     reviewRow("Artist", value: artist.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? "Not set" : artist, symbol: "person")
                     reviewRow("Genre", value: genre.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? "Not set" : genre, symbol: "music.note.list")
@@ -4062,6 +4085,15 @@ private struct SoundCloudUploadSheet: View {
                     Button("Choose audio file") { showingFilePicker = true }.buttonStyle(.bordered)
                     Text(audioURL?.lastPathComponent ?? "No file selected")
                         .font(.system(size: 10)).foregroundStyle(SoundHubPalette.muted).lineLimit(1)
+                }
+                HStack(spacing: 10) {
+                    Button("Choose cover art") { showingArtworkPicker = true }.buttonStyle(.bordered)
+                    Text(artworkURL?.lastPathComponent ?? "Optional · JPG or PNG, up to 2 MB")
+                        .font(.system(size: 10)).foregroundStyle(SoundHubPalette.muted).lineLimit(1)
+                    if artworkURL != nil {
+                        Button("Remove") { artworkURL = nil }.buttonStyle(.plain)
+                            .font(.system(size: 10, weight: .medium)).foregroundStyle(SoundHubPalette.accent)
+                    }
                 }
                 TextField("Track title", text: $title).textFieldStyle(.roundedBorder)
                 TextField("Artist (optional)", text: $artist).textFieldStyle(.roundedBorder)
@@ -4113,7 +4145,8 @@ private struct SoundCloudUploadSheet: View {
                                     artist: artist.isEmpty ? nil : artist,
                                     description: description.isEmpty ? nil : description,
                                     genre: genre.isEmpty ? nil : genre,
-                                    isPublic: isPublic
+                                    isPublic: isPublic,
+                                    artworkURL: artworkURL
                                 )
                                 clearDraft()
                                 dismiss()
@@ -4156,6 +4189,10 @@ private struct SoundCloudUploadSheet: View {
             guard case let .success(urls) = result, let url = urls.first else { return }
             audioURL = url
             if title.isEmpty { title = url.deletingPathExtension().lastPathComponent }
+        }
+        .fileImporter(isPresented: $showingArtworkPicker, allowedContentTypes: [.jpeg, .png], allowsMultipleSelection: false) { result in
+            guard case let .success(urls) = result, let url = urls.first else { return }
+            artworkURL = url
         }
     }
 
