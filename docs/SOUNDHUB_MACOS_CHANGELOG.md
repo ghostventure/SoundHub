@@ -1,6 +1,6 @@
 # SoundHub for macOS — Change Notes
 
-## Unreleased · 2026-12-21
+## Unreleased · 2026-12-22
 
 - Added Explore search for public SoundCloud tracks with debounced queries and paged results.
 - Added optional JPG/PNG cover art to SoundCloud uploads while keeping large audio assets streamed from disk.
@@ -16,6 +16,6 @@
 
 ### Verification
 
-- `xcodebuild -project macos/SoundHub/SoundHub.xcodeproj -scheme SoundHub -configuration Debug build` succeeded on the development Mac.
+- `xcodebuild -project macos/SoundHub/SoundHub.xcodeproj -scheme SoundHub -configuration Debug -derivedDataPath /tmp/SoundHubDerivedData build` succeeded.
 - The rebuilt app was installed in `~/Applications/SoundHub.app` and launched.
-- Full end-to-end SoundCloud or hosted SoundHub service behavior was not exercised as part of this UI pass.
+- Live SoundCloud search and upload behavior was not exercised against a connected account.
