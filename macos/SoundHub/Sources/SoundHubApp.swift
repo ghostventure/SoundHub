@@ -60,6 +60,14 @@ private struct SoundHubMenuActionsKey: FocusedValueKey {
     typealias Value = SoundHubMenuActions
 }
 
+private struct SoundHubImportDraft {
+    let sourceTitle: String
+    let artist: String
+    let genre: String
+    let description: String
+    let permalink: String
+}
+
 private extension FocusedValues {
     var soundHubSearchFocused: FocusState<Bool>.Binding? {
         get { self[SoundHubSearchFocusKey.self] }
@@ -1185,6 +1193,7 @@ private struct SoundHubWindow: View {
     @State private var showingNewPlaylistSheet = false
     @State private var showingSoundCloudWelcome = false
     @State private var showingAutoLoginChoice = false
+    @State private var soundCloudImportDraft: SoundHubImportDraft?
     @State private var branchParent: Song?
     @State private var profileName = ""
     @State private var profileImageText = ""
@@ -1266,9 +1275,10 @@ private struct SoundHubWindow: View {
                             if model.isSignedIn { library } else { signInRequired }
                         case .create:
                             if model.isSignedIn {
-                                CreateSongView(parent: branchParent) { song in
+                                CreateSongView(parent: branchParent, importedTrack: soundCloudImportDraft) { song in
                                     selectSong(song)
                                     branchParent = nil
+                                    soundCloudImportDraft = nil
                                     page = .tree
                                 }
                             } else { signInRequired }
@@ -1276,6 +1286,8 @@ private struct SoundHubWindow: View {
                             SoundCloudLibraryView(searchText: searchText,
                                                   onManageCredentials: { page = .profile },
                                                   onPlayTrack: startSoundCloudTrack,
+                                                  onImportTrack: beginSoundCloudImport,
+                                                  canImportToSoundHub: model.hasConfiguredRemoteService,
                                                   onClearSearch: { searchText = "" },
                                                   resolvingTrackIDs: resolvingSoundCloudTrackIDs,
                                                   showingUploadSheet: $showingUploadSheet,
@@ -1370,7 +1382,9 @@ private struct SoundHubWindow: View {
                 .padding(14).zIndex(2)
             }
         }
-        .sheet(isPresented: $showingSignIn) {
+        .sheet(isPresented: $showingSignIn, onDismiss: {
+            if model.isSignedIn, soundCloudImportDraft != nil { page = .create }
+        }) {
             SoundHubSignInView()
                 .environmentObject(model)
         }
@@ -1508,6 +1522,37 @@ private struct SoundHubWindow: View {
             } catch {
                 libraryError = "Couldn't start this branch: \(error.localizedDescription)"
             }
+        }
+    }
+
+    private func beginSoundCloudImport(_ track: SoundCloudLibraryTrack) {
+        guard track.isPubliclyShareable else {
+            soundCloudPlaybackError = track.sharing?.lowercased() == "private"
+                ? "Private SoundCloud tracks can't be linked into a shared SoundHub song."
+                : "SoundCloud didn't confirm this track is public, so it can't be imported into SoundHub."
+            return
+        }
+        guard let permalink = track.permalinkURL, Song.isSoundCloudURL(permalink) else {
+            soundCloudPlaybackError = "SoundCloud did not provide a public track link to import."
+            return
+        }
+        guard model.hasConfiguredRemoteService else {
+            soundCloudPlaybackError = "Connect to a SoundHub server in Profile before importing a SoundCloud track."
+            return
+        }
+
+        soundCloudImportDraft = SoundHubImportDraft(
+            sourceTitle: track.title,
+            artist: track.artist ?? track.user?.username ?? "",
+            genre: track.genre ?? "",
+            description: track.trackDescription ?? "",
+            permalink: permalink
+        )
+        branchParent = nil
+        if model.isSignedIn {
+            page = .create
+        } else {
+            showingSignIn = true
         }
     }
 
@@ -2852,9 +2897,10 @@ private struct SoundHubWindow: View {
 
 private struct CreateSongView: View {
     @EnvironmentObject private var model: SoundHubViewModel
-    @State private var title = ""
-    @State private var genre = ""
-    @State private var description = ""
+    @State private var title: String
+    @State private var creator: String
+    @State private var genre: String
+    @State private var description: String
     @State private var selectedAudioURL: URL?
     @State private var showingFilePicker = false
     @State private var isSavingSong = false
@@ -2876,8 +2922,43 @@ private struct CreateSongView: View {
         return (3...15).contains(value.count) && value.range(of: "^[A-Za-z0-9 ]+$", options: .regularExpression) != nil
     }
 
+    private var descriptionForSave: String {
+        guard let importedTrack else { return description }
+        var sections = ["Original SoundCloud title: \(importedTrack.sourceTitle)"]
+        let sourceArtist = creator.trimmingCharacters(in: .whitespacesAndNewlines)
+        if !sourceArtist.isEmpty { sections.append("Artist: \(sourceArtist)") }
+        let listenerDescription = description.trimmingCharacters(in: .whitespacesAndNewlines)
+        if !listenerDescription.isEmpty { sections.append(listenerDescription) }
+        return String(sections.joined(separator: "\n\n").prefix(2000))
+    }
+
     let parent: Song?
+    let importedTrack: SoundHubImportDraft?
     let onCreated: (Song) -> Void
+
+    init(parent: Song?, importedTrack: SoundHubImportDraft? = nil, onCreated: @escaping (Song) -> Void) {
+        self.parent = parent
+        self.importedTrack = importedTrack
+        self.onCreated = onCreated
+        _title = State(initialValue: Self.suggestedTitle(importedTrack?.sourceTitle))
+        _creator = State(initialValue: importedTrack?.artist ?? "")
+        _genre = State(initialValue: importedTrack?.genre ?? "")
+        _description = State(initialValue: importedTrack?.description ?? "")
+    }
+
+    private static func suggestedTitle(_ sourceTitle: String?) -> String {
+        guard let sourceTitle else { return "" }
+        let compatible = sourceTitle.unicodeScalars.filter {
+            let scalar = $0.value
+            return (65...90).contains(scalar) || (97...122).contains(scalar) ||
+                (48...57).contains(scalar) || scalar == 32
+        }
+        let cleaned = String(String.UnicodeScalarView(compatible))
+            .split(whereSeparator: \.isWhitespace)
+            .joined(separator: " ")
+        let suggestion = String(cleaned.prefix(15)).trimmingCharacters(in: .whitespaces)
+        return suggestion.count >= 3 ? suggestion : "SoundCloud Song"
+    }
 
     var body: some View {
         ScrollView {
@@ -2886,6 +2967,21 @@ private struct CreateSongView: View {
                 if let parent {
                     Label("Branching from: \(parent.title)", systemImage: "arrow.branch")
                         .font(.system(size: 12, weight: .semibold)).foregroundStyle(SoundHubPalette.accent)
+                }
+                if let importedTrack {
+                    VStack(alignment: .leading, spacing: 5) {
+                        Label("Importing from SoundCloud", systemImage: "arrow.down.doc")
+                            .font(.system(size: 12, weight: .semibold)).foregroundStyle(SoundHubPalette.accent)
+                        Text("Source title: \(importedTrack.sourceTitle)")
+                            .font(.system(size: 10)).foregroundStyle(SoundHubPalette.muted)
+                            .textSelection(.enabled)
+                        Text("The SoundHub title must use 3–15 letters, numbers, or spaces. Review the suggested title before saving.")
+                            .font(.system(size: 10)).foregroundStyle(SoundHubPalette.muted)
+                        Link("Open source on SoundCloud", destination: URL(string: importedTrack.permalink)!)
+                            .font(.system(size: 10, weight: .medium))
+                    }
+                    .padding(12).frame(maxWidth: 610, alignment: .leading)
+                    .background(SoundHubPalette.panel, in: RoundedRectangle(cornerRadius: 10))
                 }
                 VStack(alignment: .leading, spacing: 15) {
                     labeledField("Song title", placeholder: "Give your idea a name") {
@@ -2900,6 +2996,11 @@ private struct CreateSongView: View {
                     } else if !title.isEmpty {
                         Label("Title looks good", systemImage: "checkmark.circle.fill")
                             .font(.system(size: 10)).foregroundStyle(SoundHubPalette.accent)
+                    }
+                    if importedTrack != nil {
+                        labeledField("Source artist", placeholder: "Artist name") {
+                            TextField("Artist name", text: $creator).textFieldStyle(.roundedBorder)
+                        }
                     }
                     labeledField("Genre", placeholder: "Ambient, indie, electronic…") {
                         TextField("Ambient, indie, electronic…", text: $genre).textFieldStyle(.roundedBorder)
@@ -2931,8 +3032,11 @@ private struct CreateSongView: View {
                             do {
                                 let created = try await model.addSong(
                                     title: title.trimmingCharacters(in: .whitespacesAndNewlines),
-                                    genre: genre, description: description,
-                                    mediaURL: selectedAudioURL, parent: parent
+                                    creator: creator,
+                                    genre: genre, description: descriptionForSave,
+                                    mediaURL: selectedAudioURL,
+                                    sourceURL: importedTrack?.permalink,
+                                    parent: parent
                                 )
                                 onCreated(created)
                             } catch {
@@ -3042,6 +3146,8 @@ private struct SoundCloudLibraryView: View {
     let searchText: String
     let onManageCredentials: () -> Void
     let onPlayTrack: (SoundCloudLibraryTrack, Bool) -> Void
+    let onImportTrack: (SoundCloudLibraryTrack) -> Void
+    let canImportToSoundHub: Bool
     let onClearSearch: () -> Void
     let resolvingTrackIDs: Set<String>
     @Binding var showingUploadSheet: Bool
@@ -3476,6 +3582,9 @@ private struct SoundCloudLibraryView: View {
                                     .help("Add \(track.title) to the queue")
                                 Menu {
                                     Button("Track details") { selectedTrack = track }
+                                    Button("Create SoundHub song…") { onImportTrack(track) }
+                                        .disabled(!canImportToSoundHub || !track.isPubliclyShareable)
+                                        .help("Create a SoundHub song using this public SoundCloud track")
                                     if section == .uploads {
                                         Menu("Add to playlist") {
                                             ForEach(playlistStore.playlists) { playlist in
@@ -3623,7 +3732,9 @@ private struct SoundCloudLibraryView: View {
         .sheet(item: $selectedTrack) { track in
             SoundCloudTrackDetailView(track: track,
                                       onPlay: { onPlayTrack(track, false) },
-                                      onQueue: { onPlayTrack(track, true) })
+                                      onQueue: { onPlayTrack(track, true) },
+                                      onImport: { onImportTrack(track) },
+                                      canImportToSoundHub: canImportToSoundHub)
         }
         .sheet(item: $editingTrack) { track in
             SoundCloudTrackEditSheet(track: track)
@@ -3769,6 +3880,8 @@ private struct SoundCloudTrackDetailView: View {
     let track: SoundCloudLibraryTrack
     let onPlay: () -> Void
     let onQueue: () -> Void
+    let onImport: () -> Void
+    let canImportToSoundHub: Bool
     @Environment(\.dismiss) private var dismiss
 
     private var durationLabel: String? {
@@ -3812,6 +3925,9 @@ private struct SoundCloudTrackDetailView: View {
                 HStack {
                     Button("Play") { onPlay(); dismiss() }.buttonStyle(.borderedProminent)
                     Button("Add to queue") { onQueue(); dismiss() }.buttonStyle(.bordered)
+                    Button("Create SoundHub song…") { onImport(); dismiss() }
+                        .buttonStyle(.bordered)
+                        .disabled(!canImportToSoundHub || !track.isPubliclyShareable)
                     if let permalink = track.permalinkURL, let url = URL(string: permalink) {
                         Link("Open on SoundCloud", destination: url).buttonStyle(.bordered)
                     }
@@ -3820,6 +3936,16 @@ private struct SoundCloudTrackDetailView: View {
                 }
                 Text("SoundCloud track · Open original on SoundCloud for the full experience.")
                     .font(.system(size: 9)).foregroundStyle(SoundHubPalette.muted)
+                if !track.isPubliclyShareable {
+                    Label(track.sharing?.lowercased() == "private"
+                          ? "Private tracks cannot be linked into a shared SoundHub song."
+                          : "This track's visibility isn't confirmed as public.",
+                          systemImage: "lock.fill")
+                        .font(.system(size: 10)).foregroundStyle(SoundHubPalette.muted)
+                } else if !canImportToSoundHub {
+                    Label("Configure a SoundHub server in Profile to import this track.", systemImage: "info.circle")
+                        .font(.system(size: 10)).foregroundStyle(SoundHubPalette.muted)
+                }
             }
             .padding(24)
         }

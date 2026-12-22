@@ -49,7 +49,7 @@ strong { color: #173c31; }
 <li><strong>Playlists</strong> — personal playlists stored on this Mac. These playlists do not change your SoundCloud playlists.</li>
 </ul>
 <p>Use the search box to search the selected collection. The <strong>Sort</strong> menu supports newest, title, and duration. <strong>Filter</strong> narrows the list by genre, visibility, and duration. Use <strong>Refresh</strong> and <strong>Load more</strong> to update paged collections.</p>
-<p>Select the information button on a track for artwork, artist, genre, duration, visibility, description, and its SoundCloud link. Uploads also have an edit button and an <strong>Add to playlist</strong> menu.</p>
+<p>Select the information button on a track for artwork, artist, genre, duration, visibility, description, and its SoundCloud link. Public tracks also offer <strong>Create SoundHub song</strong> when a SoundHub server is configured. Uploads have an edit button and an <strong>Add to playlist</strong> menu.</p>
 <h2>Play and organize tracks</h2>
 <ul>
 <li>Select <strong>Play</strong> on a track to play its SoundCloud stream in SoundHub.</li>
@@ -66,6 +66,9 @@ strong { color: #173c31; }
 <h3>Upload and edit</h3>
 <p>Use <strong>Upload track</strong> to choose an audio file, enter its title and optional artist, genre, and description, choose public or private visibility, and watch upload progress. From <strong>Uploads</strong>, use the pencil button to edit an existing track’s details and visibility.</p>
 <p>Upload and edit access depends on SoundCloud authorizing the registered app and the connected account. If SoundCloud rejects an action, check the message shown in the app and verify the account and app permissions in SoundCloud.</p>
+<h3>Import a public track into SoundHub</h3>
+<p>Open a public SoundCloud track&#x27;s action menu or track details and choose <strong>Create SoundHub song</strong>. SoundHub opens Create with the track&#x27;s artist, genre, description, and permalink. It suggests a title that follows SoundHub&#x27;s 3–15 character title rules; review or edit it before saving. The original SoundCloud title and artist are retained in the SoundHub description. SoundHub saves the SoundCloud permalink as the track source, so it does not copy or upload the audio file.</p>
+<p>This action needs a configured SoundHub server and a signed-in SoundHub account. Private tracks are excluded because their SoundCloud URLs may contain access tokens and cannot be shared into the community catalog safely.</p>
 <h2>Profile and account settings</h2>
 <p>Profile shows your SoundCloud avatar and username, Client ID, callback URL, connection status, and auto-login setting. SoundHub fetches your SoundCloud avatar automatically. Choose <strong>Use SoundCloud image</strong> to apply it to your SoundHub profile image, or select a custom image.</p>
 <p>The <strong>Sign out of SoundCloud</strong> button signs the app out and clears its cached SoundCloud library and play history. Your Client ID and Client Secret remain on this Mac so you can connect again.</p>

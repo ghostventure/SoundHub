@@ -39,3 +39,4 @@ Track playback runs in the native AVPlayer. Browser launches are limited to OAut
 - The AVPlayer bar supports play/pause, previous/next, seek, elapsed/duration, and volume for available audio URLs.
 - The File menu exposes native song and playlist creation, SoundCloud uploads, selected-song audio download, and SoundCloud library refresh. The SoundHub app menu links to Profile, MyHub, and SoundCloud account actions.
 - SoundCloud library rows load lazily and support compact density, filter reset recovery, multi-select queueing, and whole-playlist playback or queueing. The queue supports drag reordering when shuffle is off.
+- Public SoundCloud tracks can seed a new SoundHub song through the authenticated song-create route. Their permalink is retained as the source URL; private links are excluded.

@@ -21,6 +21,8 @@ struct SoundCloudLibraryTrack: Codable, Identifiable, Hashable {
     let sharing: String?
     let user: User?
 
+    var isPubliclyShareable: Bool { sharing?.lowercased() == "public" }
+
     private enum CodingKeys: String, CodingKey {
         case id, urn, title, genre, duration, user, sharing
         case artist = "metadata_artist"

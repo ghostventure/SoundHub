@@ -9,6 +9,7 @@
 - Added drag reordering for upcoming queue items while shuffle is off.
 - Added a persistent compact-row option, lazy SoundCloud track rows, visible/total track counts, and a reset action when filters produce no matches.
 - Cached catalog search suggestion values to avoid rebuilding the suggestion source for every keystroke.
+- Added **Create SoundHub song** for public SoundCloud tracks, carrying over metadata and the source permalink while excluding private links.
 
 ### Verification
 

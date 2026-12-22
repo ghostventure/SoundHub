@@ -29,7 +29,7 @@ Open **SoundCloud** in the sidebar. The segmented library control switches betwe
 
 Use the search box to search the selected collection. The **Sort** menu supports newest, title, and duration. **Filter** narrows the list by genre, visibility, and duration. Use **Refresh** and **Load more** to update paged collections.
 
-Select the information button on a track for artwork, artist, genre, duration, visibility, description, and its SoundCloud link. Uploads also have an edit button and an **Add to playlist** menu.
+Select the information button on a track for artwork, artist, genre, duration, visibility, description, and its SoundCloud link. Public tracks also offer **Create SoundHub song** when a SoundHub server is configured. Uploads have an edit button and an **Add to playlist** menu.
 
 ## Play and organize tracks
 
@@ -52,6 +52,12 @@ Create a playlist under **Playlists**, or add a track from **Uploads**. Open a p
 Use **Upload track** to choose an audio file, enter its title and optional artist, genre, and description, choose public or private visibility, and watch upload progress. From **Uploads**, use the pencil button to edit an existing track’s details and visibility.
 
 Upload and edit access depends on SoundCloud authorizing the registered app and the connected account. If SoundCloud rejects an action, check the message shown in the app and verify the account and app permissions in SoundCloud.
+
+### Import a public track into SoundHub
+
+Open a public SoundCloud track's action menu or track details and choose **Create SoundHub song**. SoundHub opens Create with the track's artist, genre, description, and permalink. It suggests a title that follows SoundHub's 3–15 character title rules; review or edit it before saving. The original SoundCloud title and artist are retained in the SoundHub description. SoundHub saves the SoundCloud permalink as the track source, so it does not copy or upload the audio file.
+
+This action needs a configured SoundHub server and a signed-in SoundHub account. Private tracks are excluded because their SoundCloud URLs may contain access tokens and cannot be shared into the community catalog safely.
 
 ## Profile and account settings
 

@@ -8,6 +8,8 @@ The current interface includes Home with paginated search/sorting and track acti
 
 The SoundCloud library supports compact rows, lazy loading of visible track rows, search/filter recovery, multi-select queueing, and playing or queueing a whole playlist. Queue items can be reordered by dragging when shuffle is off. File-menu actions cover song and playlist creation, SoundCloud uploads, audio downloads for the selected song, and library refresh. The SoundHub app menu opens Profile, MyHub, and SoundCloud and provides account connection actions.
 
+Public SoundCloud tracks can be imported into the SoundHub catalog as new songs. The Create screen carries over the artist, genre, description, and SoundCloud permalink, and checks the title against the current SoundHub title rules. Private track links are not imported.
+
 SoundCloud account workflows connect directly to SoundCloud using each person's Client ID and Client Secret. The callback URL is `http://127.0.0.1:49832/callback`; OAuth uses PKCE. The Client Secret is stored in macOS Keychain. After first sign-in, users choose whether OAuth tokens are saved in Keychain for auto-login or kept in memory only for that app run. The SoundCloud library does not require a SoundHub server URL. SoundHub catalog/member workflows are separate and require the optional independently hosted SoundHub backend. The service uses database-backed sessions and rate limits; production also requires `SESSION_SECRET`, a shared `DATABASE_URL`, and configured media storage credentials.
 
 SoundCloud track playback uses the native AVPlayer. The resolver handles authenticated SoundCloud stream redirects and validates the final CDN URL before playback; browser launches are for OAuth and user-selected external links, not audio playback.
