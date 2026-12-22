@@ -42,4 +42,5 @@
 - The Firebase Hosting source tree was reconstructed from the current live site before deployment; the site root and existing Windows/legal pages were preserved.
 - The universal 1.0.2 app was built from the current Xcode project and packaged as `SoundHub-macOS-preview.zip`; SHA-256: `0a2828ce3b808a056074a9d13a73abfe9f86f7640a9a95494ad0e778d99e5537`.
 - The online Mac guide and its PDF now include Explore and optional cover art upload instructions.
+- The homepage Mac preview card now calls out Explore's public catalog search, paging, SoundHub playback, personal playlists, and optional JPG/PNG cover art up to 2 MB; the download action names version 1.0.2.
 - Published to the original Firebase Hosting site on 2026-12-22. Homepage, Mac guide, Mac PDF, Mac ZIP, Windows guide, Legal Center, Privacy, CSS, and JavaScript returned HTTP 200 after deployment. The downloaded Mac ZIP passed archive integrity checks and contains universal `x86_64` + `arm64` version 1.0.2 (build 3).
