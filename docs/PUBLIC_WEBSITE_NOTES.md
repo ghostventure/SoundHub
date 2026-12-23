@@ -52,3 +52,4 @@
 - Reworked the homepage around a plain product promise, three concrete uses, optional SoundCloud connection, version downloads, and a short FAQ.
 - Removed the duplicate deep-dive, manifesto, and workflow blocks from the homepage so the same feature claims are not repeated.
 - Replaced the high-saturation palette with a calmer neutral/sage scheme in both day and night themes. The theme switch follows system appearance until a visitor picks a mode and then remembers that choice across the site.
+- Restored the original pixel-art gallery in a framed, responsive hero panel so the simplified homepage keeps SoundHub’s recognizable artwork.
