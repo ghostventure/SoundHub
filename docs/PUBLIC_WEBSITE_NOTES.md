@@ -44,3 +44,5 @@
 - The online Mac guide and its PDF now include Explore and optional cover art upload instructions.
 - The homepage Mac preview card calls out Explore's public catalog search, paging, SoundHub playback, personal playlists, and optional JPG/PNG cover art up to 2 MB; the download action names version 1.0.2. A high-contrast Mac preview banner and direct navigation link now surface the update at the top of the homepage.
 - Published to the original Firebase Hosting site on 2026-12-22. Homepage, Mac guide, Mac PDF, Mac ZIP, Windows guide, Legal Center, Privacy, CSS, and JavaScript returned HTTP 200 after deployment. The downloaded Mac ZIP passed archive integrity checks and contains universal `x86_64` + `arm64` version 1.0.2 (build 3).
+
+- Day and night themes are available across the homepage, guides, and legal pages. The switch follows the operating-system appearance until a visitor chooses a mode, then stores that preference locally.
