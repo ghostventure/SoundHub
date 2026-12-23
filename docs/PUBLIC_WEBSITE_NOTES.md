@@ -54,3 +54,4 @@
 - Replaced the high-saturation palette with a calmer neutral/sage scheme in both day and night themes. The theme switch follows system appearance until a visitor picks a mode and then remembers that choice across the site.
 - Restored the original pixel-art gallery in a framed, responsive hero panel so the simplified homepage keeps SoundHub’s recognizable artwork.
 - Applied the calmer day/night palette and simpler card, navigation, and typography treatment to the user guide and policy pages. Added the original gallery artwork to the Windows guide and corrected its homepage section links to match the current navigation.
+- Updated the Mac download card and Windows guide to describe SoundHub for Mac as a release, removed preview wording for that product, and added `/downloads/SoundHub-macOS.zip` while retaining the earlier download URL.
