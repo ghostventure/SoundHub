@@ -46,3 +46,9 @@
 - Published to the original Firebase Hosting site on 2026-12-22. Homepage, Mac guide, Mac PDF, Mac ZIP, Windows guide, Legal Center, Privacy, CSS, and JavaScript returned HTTP 200 after deployment. The downloaded Mac ZIP passed archive integrity checks and contains universal `x86_64` + `arm64` version 1.0.2 (build 3).
 
 - Day and night themes are available across the homepage, guides, and legal pages. The switch follows the operating-system appearance until a visitor chooses a mode, then stores that preference locally.
+
+## Homepage simplification · 2026-12-23
+
+- Reworked the homepage around a plain product promise, three concrete uses, optional SoundCloud connection, version downloads, and a short FAQ.
+- Removed the duplicate deep-dive, manifesto, and workflow blocks from the homepage so the same feature claims are not repeated.
+- Replaced the high-saturation palette with a calmer neutral/sage scheme in both day and night themes. The theme switch follows system appearance until a visitor picks a mode and then remembers that choice across the site.
