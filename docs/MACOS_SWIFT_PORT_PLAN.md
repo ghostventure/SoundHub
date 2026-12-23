@@ -37,7 +37,7 @@ Build a native SwiftUI macOS client for SoundHub's open-source music workflows w
 - Confirm the authoritative API base URL and whether it is currently operated.
 - Confirm whether the server may be updated to issue bearer sessions and enforce user identity for writes.
 - Confirm public audio visibility, user/profile field visibility, upload policy, and attribution/licensing rules for branches.
-- Confirm the supported macOS minimum and whether the first release is a local preview or public distribution.
+- Supported minimum is macOS 13; the app is distributed as a public release. Signing and notarization remain separate release considerations.
 
 ## Guardrails
 
@@ -54,13 +54,15 @@ Build a native SwiftUI macOS client for SoundHub's open-source music workflows w
 
 ## Current implementation status
 
+- As of 2026-12-23, SoundHub for Mac 1.0.2 (build 3) is distributed as a production release. Earlier rollout notes in this document describe its initial release as a preview; the app remains ad-hoc signed and not Apple-notarized.
+
 - The native SwiftUI target exists at `macos/SoundHub`. On 2026-12-21, `xcodebuild` completed a Debug build for the current macOS source using the installed Xcode, and the rebuilt app launched from `~/Applications/SoundHub.app`. This verifies compilation and launch, not a full end-to-end session against configured SoundHub and SoundCloud services.
 - The app includes Discover, hierarchical Song Tree, MyHub collections, account sign-in, profile editing, song and branch creation, SoundCloud metadata import, About, and a persistent player.
-- This port is based on the legacy React/Node client in this repository; no separate Windows-client source is present in the checkout. Native Discover defaults to the legacy Hottest feed and also offers Newest plus additional catalog sorts. The app persists preview songs, branches, favorites, votes, profile edits, and copied local audio in Application Support. It uses the authenticated v2 API for account, MyHub, song, branch, favorite, vote, paged catalog, tree, and media upload workflows. The Express service now has database-backed cookie sessions and session-derived member writes. Production still requires configured secrets and a shared `DATABASE_URL`; media storage and SoundCloud playback also require their service credentials/configuration.
+- This port is based on the legacy React/Node client in this repository; no separate Windows-client source is present in the checkout. Native Discover defaults to the legacy Hottest feed and also offers Newest plus additional catalog sorts. The app persists local sample songs, branches, favorites, votes, profile edits, and copied audio in Application Support. It uses the authenticated v2 API for account, MyHub, song, branch, favorite, vote, paged catalog, tree, and media upload workflows. The Express service now has database-backed cookie sessions and session-derived member writes. Production still requires configured secrets and a shared `DATABASE_URL`; media storage and SoundCloud playback also require their service credentials/configuration.
 - The app now uses the existing SoundHub wave mark in its window and Dock icon, and enforces one process per macOS user with bundle-ID detection and an Application Support file lock.
 - Native SoundCloud playback uses authenticated AAC HLS stream links, resolves SoundCloud API redirects with bounded `HEAD` requests, keeps OAuth credentials on the API host, and passes a validated CDN URL to AVPlayer. In-app playback was confirmed by the user after the redirect fix; the resolver was then strengthened to handle multiple redirects and surface expired sessions correctly.
 - The current UI has File and SoundHub application menus, persistent compact library rows, lazy SoundCloud track rows, recoverable empty filter states, multi-select queueing, playlist play/queue actions, and drag reordering in the playback queue.
-- Version 1.0.1 (build 2), a universal Intel and Apple silicon ad-hoc-signed preview, was deployed to the original Firebase Hosting site on 2026-11-16. The Mac download was verified against the staged ZIP checksum; the existing Windows download and guide endpoints remained available.
+- Historical rollout: Version 1.0.1 (build 2), a universal Intel and Apple silicon ad-hoc-signed app initially described as a preview, was deployed to the original Firebase Hosting site on 2026-11-16. The Mac download was verified against the staged ZIP checksum; the existing Windows download and guide endpoints remained available. Version 1.0.2 is now the production release.
 - Earlier work reported a universal build, launch, and one-instance check. Those checks do not cover the current combined changes. No API request, production service, or test suite has been exercised in this audit.
 
 ## Remaining parity and rollout gaps

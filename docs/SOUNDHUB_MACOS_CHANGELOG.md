@@ -5,7 +5,7 @@
 - Added Explore search for public SoundCloud tracks with debounced queries and paged results.
 - Added optional JPG/PNG cover art to SoundCloud uploads while keeping large audio assets streamed from disk.
 
-This preview is ad-hoc signed and has not been notarized by Apple. It requires macOS 13 or later and supports Intel and Apple silicon.
+This production release is ad-hoc signed and has not been notarized by Apple. It requires macOS 13 or later and supports Intel and Apple silicon.
 
 - Added File menu actions for creating SoundHub songs and SoundCloud playlists, uploading SoundCloud tracks, downloading selected song audio, and refreshing uploads.
 - Added SoundHub app-menu actions for Settings/Profile, MyHub, SoundCloud library, connect, and sign out.

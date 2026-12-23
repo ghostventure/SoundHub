@@ -1,14 +1,14 @@
-# SoundHub website and Mac preview notes
+# SoundHub website and macOS release notes
 
 ## Live addresses
 
 - Original production site: <https://soundhub-by-black-lion-studios.web.app/>.
-- Added site alias: <https://soundhub-blsdesktop.web.app/>. It was cloned from the original site before the Mac preview was added, so the original site is the current source of truth for Mac downloads.
+- Added site alias: <https://soundhub-blsdesktop.web.app/>. It was cloned from the original site before the Mac release was added, so the original site is the current source of truth for Mac downloads.
 - Windows online guide: <https://soundhub-by-black-lion-studios.web.app/guide.html>.
 - Windows 1.0.1 PDF guide: <https://soundhub-by-black-lion-studios.web.app/SoundHub-User-Guide-1.0.1.pdf>.
 - Mac online guide: <https://soundhub-by-black-lion-studios.web.app/mac-guide.html>.
 - Mac PDF guide: <https://soundhub-by-black-lion-studios.web.app/SoundHub-Mac-User-Guide.pdf>.
-- Mac app ZIP: <https://soundhub-by-black-lion-studios.web.app/downloads/SoundHub-macOS-preview.zip>.
+- Mac app ZIP: <https://soundhub-by-black-lion-studios.web.app/downloads/SoundHub-macOS.zip>.
 
 ## Firebase hosting
 
@@ -22,9 +22,9 @@
 
 - Built universal `x86_64` + `arm64` from `macos/SoundHub/Sources` with Command Line Tools because full Xcode/`xcodebuild` is not installed on this Mac.
 - Previous app bundle version: `1.0.1` (build 2); current app bundle version: `1.0.2` (build 3); target minimum: macOS 13.
-- Package: `SoundHub-macOS-preview.zip`.
+- Current package: `SoundHub-macOS.zip` (the prior `SoundHub-macOS-preview.zip` address remains available for compatibility).
 - There was no Developer ID signing identity available. The package is ad-hoc signed and not Apple-notarized. The website and included README disclose this and explain the first-open Gatekeeper step.
-- On 2026-11-16, the universal `x86_64` + `arm64` app was rebuilt from current Swift sources and deployed to the **original** production site. The download card now displays preview version `1.0.1`; existing Windows downloads, guides, and legal pages were preserved.
+- On 2026-11-16, the universal `x86_64` + `arm64` app was rebuilt from current Swift sources and deployed to the **original** production site. At that time, the download card described version `1.0.1` as a preview; existing Windows downloads, guides, and legal pages were preserved.
 - The deployed ZIP SHA-256 is `c53581a2caa77345fcb8800af32d7e0684db9e7c35d99ac1df19f0a09d3cb174`. The deployed ZIP matched the staged build and passed archive integrity verification. Homepage, Mac ZIP, Windows guide/PDF, and Mac guide/PDF returned HTTP 200 after deployment.
 - The separate marketing-site source workspace is not present locally. Before the 1.0.2 deployment, the 36-file Hosting tree was reconstructed from the live site under `/tmp/soundhub-firebase-site`; existing Windows, legal, guide, and media routes were preserved.
 
@@ -33,16 +33,16 @@
 - Website/app repo: <https://github.com/ghostventure/soundcloud-desktop>.
 - Its `docs/PUBLIC-WEBSITE.md` is the public-site operations note. The marketing-site source workspace named there was not found on this Mac.
 
-## SoundHub Mac preview 1.0.2
+## SoundHub for Mac 1.0.2
 
 - Version `1.0.2` (build 3), universal Intel + Apple silicon, requires macOS 13 or later.
 - Adds public SoundCloud track discovery in Explore, paged search results, and optional JPG/PNG cover art on uploads (2 MB maximum).
 - Audio uploads remain streamed from disk; the update does not change the existing SoundCloud account requirements.
-- The preview remains ad-hoc signed and not Apple-notarized.
+- The release is ad-hoc signed and not Apple-notarized. Production availability does not indicate Apple notarization.
 - The Firebase Hosting source tree was reconstructed from the current live site before deployment; the site root and existing Windows/legal pages were preserved.
-- The universal 1.0.2 app was built from the current Xcode project and packaged as `SoundHub-macOS-preview.zip`; SHA-256: `0a2828ce3b808a056074a9d13a73abfe9f86f7640a9a95494ad0e778d99e5537`.
+- The universal 1.0.2 app was built from the current Xcode project and originally packaged as `SoundHub-macOS-preview.zip`; SHA-256: `0a2828ce3b808a056074a9d13a73abfe9f86f7640a9a95494ad0e778d99e5537`. The production-facing alias is `SoundHub-macOS.zip`.
 - The online Mac guide and its PDF now include Explore and optional cover art upload instructions.
-- The homepage Mac preview card calls out Explore's public catalog search, paging, SoundHub playback, personal playlists, and optional JPG/PNG cover art up to 2 MB; the download action names version 1.0.2. A high-contrast Mac preview banner and direct navigation link now surface the update at the top of the homepage.
+- The homepage Mac release card calls out Explore's public catalog search, paging, SoundHub playback, personal playlists, and optional JPG/PNG cover art up to 2 MB; the download action names version 1.0.2.
 - Published to the original Firebase Hosting site on 2026-12-22. Homepage, Mac guide, Mac PDF, Mac ZIP, Windows guide, Legal Center, Privacy, CSS, and JavaScript returned HTTP 200 after deployment. The downloaded Mac ZIP passed archive integrity checks and contains universal `x86_64` + `arm64` version 1.0.2 (build 3).
 
 - Day and night themes are available across the homepage, guides, and legal pages. The switch follows the operating-system appearance until a visitor chooses a mode, then stores that preference locally.
