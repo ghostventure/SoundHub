@@ -1,0 +1,27 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "SoundHub: Build macOS app",
+      "type": "shell",
+      "command": "${workspaceFolder}/scripts/build-macos.sh",
+      "problemMatcher": "$gcc",
+      "group": {
+        "kind": "build",
+        "isDefault": true
+      }
+    },
+    {
+      "label": "SoundHub: Run macOS app",
+      "type": "shell",
+      "command": "${workspaceFolder}/scripts/run-macos.sh",
+      "problemMatcher": "$gcc"
+    },
+    {
+      "label": "SoundHub: Check backend syntax",
+      "type": "shell",
+      "command": "${workspaceFolder}/scripts/check-backend.sh",
+      "problemMatcher": "$gcc"
+    }
+  ]
+}

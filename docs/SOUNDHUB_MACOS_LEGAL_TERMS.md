@@ -1,7 +1,7 @@
 # SoundHub for macOS — Terms and Privacy Acknowledgment
 
-**Latest update:** December 28, 2026 · version `2026-12-28.1`  
-**Product:** SoundHub for macOS  
+**Latest update:** December 28, 2026 · version `2026-12-28.2`
+**Product:** SoundHub for macOS
 **Developer:** Black Lion Studios · a subsidiary of Solid Art Entertainment, LLC
 
 SoundHub is developed by Black Lion Studios, a subsidiary of Solid Art Entertainment, LLC. This living legal notice describes the current app and its known service flows and will continue to be refined. It is not a legal opinion or proof of compliance. The company’s business mailing address, formation jurisdiction, governing law, monitored legal/privacy/copyright contacts, backend retention details, and some provider configuration still need to be verified and published. Those items must be completed by the operator and reviewed by counsel for the jurisdictions in which SoundHub is offered before the document is treated as final.
@@ -134,7 +134,7 @@ SoundHub uses macOS Keychain for the SoundCloud secret and optional saved sessio
 
 ## In-app acknowledgment and PDF receipt
 
-On first launch for a terms version, the macOS app presents a blocking acknowledgment. The user must check the agreement box and select **Agree and continue**; **Decline and quit** ends the app. The app stores the accepted version and timestamp in local macOS preferences and writes a PDF receipt under `~/Library/Application Support/SoundHub/Legal/`. Profile provides a **Review terms and privacy** action and **Export consent PDF**.
+On first launch for a terms version, the macOS app presents a blocking acknowledgment. The user must check the agreement box and select **Agree and continue**; **Decline and quit** ends the app. The app stores the accepted version and timestamp in local macOS preferences and automatically saves the PDF receipt to `~/Documents/SoundHub Legal Notices.pdf`. Profile provides a **Review terms and privacy** action and **Export consent PDF**.
 
 The receipt records the acknowledgment text, version, timestamp, app version, and the local profile/account name if available. It is not cryptographically signed, is not server-side evidence, and does not authenticate who used the Mac. A PDF/checkbox is evidence of an acknowledgment event; it does not by itself make every clause enforceable or complete the publisher’s legal duties. A production-grade consent log should also be versioned server-side for signed-in accounts, with a transparent retention policy and a lawful route for offline users.
 

@@ -1556,7 +1556,7 @@ private struct SoundHubWindow: View {
         }
         let panel = NSSavePanel()
         panel.allowedContentTypes = [.pdf]
-        panel.nameFieldStringValue = "SoundHub-Consent-Receipt.pdf"
+        panel.nameFieldStringValue = "SoundHub Legal Notices.pdf"
         guard panel.runModal() == .OK, let destination = panel.url else { return }
         guard SoundHubLegalReceipt.write(
             to: destination,
@@ -2721,7 +2721,7 @@ private struct SoundHubWindow: View {
             }
             Divider().overlay(Color.white.opacity(0.08))
             Text("Legal & privacy").font(.system(size: 13, weight: .semibold))
-            Text("Terms version \(acceptedLegalVersion.isEmpty ? SoundHubLegalTerms.version : acceptedLegalVersion) · consent receipt stored on this Mac")
+            Text("Terms version \(acceptedLegalVersion.isEmpty ? SoundHubLegalTerms.version : acceptedLegalVersion) · PDF: Documents/SoundHub Legal Notices.pdf")
                 .font(.system(size: 10)).foregroundStyle(SoundHubPalette.muted)
             HStack {
                 Button("Quick start") { showingFirstRunWelcome = true }
@@ -3501,7 +3501,7 @@ private struct CreateSongView: View {
 }
 
 private enum SoundHubLegalTerms {
-    static let version = "2026-12-28.1"
+    static let version = "2026-12-28.2"
     static let legalCenter = URL(string: "https://soundhub-by-black-lion-studios.web.app/legal.html")!
 
     static let sections: [(String, String)] = [
@@ -3643,17 +3643,11 @@ private struct SoundHubLegalDetailsView: View {
 
 private enum SoundHubLegalReceipt {
     static func write(acceptedAt: Date, version: String, userName: String) -> URL? {
-        let folder = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)
-            .first?.appendingPathComponent("SoundHub/Legal", isDirectory: true)
-        guard let folder else { return nil }
-        do {
-            try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-            let formatter = ISO8601DateFormatter()
-            formatter.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
-            let stamp = Int(acceptedAt.timeIntervalSince1970)
-            let url = folder.appendingPathComponent("SoundHub-Consent-\(stamp).pdf")
-            return write(to: url, acceptedAt: acceptedAt, version: version, userName: userName)
-        } catch { return nil }
+        guard let documents = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first else {
+            return nil
+        }
+        let url = documents.appendingPathComponent("SoundHub Legal Notices.pdf", isDirectory: false)
+        return write(to: url, acceptedAt: acceptedAt, version: version, userName: userName)
     }
 
     @discardableResult
