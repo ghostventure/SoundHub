@@ -83,13 +83,21 @@ enum SoundHubAPIError: Error, LocalizedError {
     var errorDescription: String? {
         switch self {
         case .invalidBaseURL:
-            return "The SoundHub API base URL must use HTTP or HTTPS and include a host."
+            return "The SoundHub API URL must use HTTPS, or localhost HTTP for development, and cannot contain credentials, a query, or a fragment."
         case .invalidPage:
             return "SoundHub catalog pages start at page 1."
         case .invalidResponse:
             return "The SoundHub API returned an invalid HTTP response."
         case let .httpStatus(status):
-            return "The SoundHub API returned HTTP status \(status)."
+            switch status {
+            case 401: return "Your SoundHub session may have expired. Sign in again."
+            case 403: return "SoundHub denied the request. Check the configured service address and your account access."
+            case 404: return "SoundHub could not find the requested item or endpoint."
+            case 408, 504: return "SoundHub took too long to respond. Check your connection and try again."
+            case 429: return "SoundHub is receiving too many requests. Wait a moment and try again."
+            case 500...599: return "The SoundHub service is temporarily unavailable. Try again shortly."
+            default: return "The SoundHub API returned HTTP status \(status)."
+            }
         case let .encoding(message):
             return "The SoundHub API request could not be encoded: \(message)"
         case let .decoding(message):
@@ -175,9 +183,7 @@ struct SoundHubAPI {
         method: String,
         body: Data? = nil
     ) async throws -> Response {
-        guard let scheme = baseURL.scheme?.lowercased(),
-              scheme == "http" || scheme == "https",
-              baseURL.host != nil else {
+        guard SoundHubRemoteActions.isAllowedServiceURL(baseURL) else {
             throw SoundHubAPIError.invalidBaseURL
         }
 

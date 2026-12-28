@@ -54,6 +54,7 @@ private struct SoundHubMenuActions {
     let openSoundCloud: () -> Void
     let connectSoundCloud: () -> Void
     let signOutSoundCloud: () -> Void
+    let showQuickActions: () -> Void
 }
 
 private struct SoundHubMenuActionsKey: FocusedValueKey {
@@ -135,6 +136,12 @@ private struct SoundHubCommands: Commands {
         }
 
         CommandGroup(after: .textEditing) {
+            Button("Quick Actions…") { menuActions?.showQuickActions() }
+                .keyboardShortcut("k", modifiers: .command)
+                .disabled(menuActions == nil)
+
+            Divider()
+
             Button("Find in SoundHub") {
                 searchFocus?.wrappedValue = true
             }
@@ -221,6 +228,141 @@ private enum SoundHubPalette {
     static let muted = Color.white.opacity(0.58)
 }
 
+private struct SoundHubQuickAction: Identifiable {
+    let title: String
+    let subtitle: String
+    let symbol: String
+    let shortcut: String?
+    let isAvailable: Bool
+    let perform: () -> Void
+
+    var id: String { title }
+}
+
+private struct SoundHubQuickActionsView: View {
+    let actions: [SoundHubQuickAction]
+    @Environment(\.dismiss) private var dismiss
+    @FocusState private var searchFocused: Bool
+    @State private var query = ""
+
+    private var matches: [SoundHubQuickAction] {
+        let available = actions.filter(\.isAvailable)
+        let value = query.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !value.isEmpty else { return available }
+        return available.filter {
+            $0.title.localizedCaseInsensitiveContains(value)
+                || $0.subtitle.localizedCaseInsensitiveContains(value)
+        }
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            HStack(spacing: 12) {
+                Image(systemName: "sparkle.magnifyingglass")
+                    .font(.system(size: 19, weight: .semibold))
+                    .foregroundStyle(SoundHubPalette.accent)
+                    .frame(width: 38, height: 38)
+                    .background(SoundHubPalette.accent.opacity(0.12), in: RoundedRectangle(cornerRadius: 11))
+                VStack(alignment: .leading, spacing: 3) {
+                    Text("Quick Actions").font(.system(size: 17, weight: .bold, design: .rounded))
+                    Text("Jump to a view or start a task").font(.system(size: 11)).foregroundStyle(SoundHubPalette.muted)
+                }
+                Spacer()
+                Text("⌘K").font(.system(size: 10, weight: .medium, design: .monospaced))
+                    .foregroundStyle(SoundHubPalette.muted)
+                    .padding(.horizontal, 8).padding(.vertical, 5)
+                    .background(Color.white.opacity(0.06), in: RoundedRectangle(cornerRadius: 6))
+            }
+            .padding(20)
+
+            HStack(spacing: 10) {
+                Image(systemName: "magnifyingglass").foregroundStyle(SoundHubPalette.muted)
+                TextField("Search actions…", text: $query)
+                    .textFieldStyle(.plain)
+                    .focused($searchFocused)
+                    .onSubmit { performFirstMatch() }
+                    .accessibilityLabel("Search quick actions")
+                if !query.isEmpty {
+                    Button { query = "" } label: {
+                        Image(systemName: "xmark.circle.fill").foregroundStyle(SoundHubPalette.muted)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("Clear action search")
+                }
+            }
+            .padding(.horizontal, 12).padding(.vertical, 11)
+            .background(SoundHubPalette.panel, in: RoundedRectangle(cornerRadius: 9))
+            .padding(.horizontal, 20).padding(.bottom, 12)
+
+            ScrollView {
+                LazyVStack(spacing: 4) {
+                    ForEach(matches) { action in
+                        Button {
+                            dismiss()
+                            action.perform()
+                        } label: {
+                            HStack(spacing: 12) {
+                                Image(systemName: action.symbol)
+                                    .font(.system(size: 13, weight: .medium))
+                                    .foregroundStyle(SoundHubPalette.accent)
+                                    .frame(width: 30, height: 30)
+                                    .background(Color.white.opacity(0.055), in: RoundedRectangle(cornerRadius: 8))
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text(action.title).font(.system(size: 12, weight: .semibold))
+                                    Text(action.subtitle).font(.system(size: 10)).foregroundStyle(SoundHubPalette.muted)
+                                }
+                                Spacer(minLength: 8)
+                                if let shortcut = action.shortcut {
+                                    Text(shortcut).font(.system(size: 9, design: .monospaced))
+                                        .foregroundStyle(SoundHubPalette.muted)
+                                }
+                                Image(systemName: "return").font(.system(size: 9)).foregroundStyle(SoundHubPalette.muted.opacity(0.7))
+                            }
+                            .padding(.horizontal, 10).padding(.vertical, 8)
+                            .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                        .foregroundStyle(.white)
+                        .accessibilityHint(action.subtitle)
+                    }
+                    if matches.isEmpty {
+                        VStack(spacing: 8) {
+                            Image(systemName: "magnifyingglass")
+                                .font(.system(size: 22)).foregroundStyle(SoundHubPalette.muted)
+                            Text("No matching actions")
+                                .font(.system(size: 12, weight: .semibold))
+                            Text("Try a page name or task, such as ‘playlist’.")
+                                .font(.system(size: 10)).foregroundStyle(SoundHubPalette.muted)
+                        }
+                        .frame(maxWidth: .infinity).padding(.top, 30).padding(.bottom, 22)
+                    }
+                }
+                .padding(.horizontal, 14).padding(.bottom, 14)
+            }
+            .scrollIndicators(.visible)
+
+            HStack {
+                Text("Type to filter · Return to run the first result")
+                    .font(.system(size: 9)).foregroundStyle(SoundHubPalette.muted)
+                Spacer()
+                Button("Close") { dismiss() }.keyboardShortcut(.cancelAction)
+                    .font(.system(size: 10, weight: .medium))
+            }
+            .padding(.horizontal, 20).padding(.vertical, 11)
+            .overlay(alignment: .top) { Rectangle().fill(Color.white.opacity(0.07)).frame(height: 1) }
+        }
+        .background(SoundHubPalette.background)
+        .foregroundStyle(.white)
+        .onAppear { searchFocused = true }
+    }
+
+    private func performFirstMatch() {
+        guard let action = matches.first else { return }
+        dismiss()
+        action.perform()
+    }
+}
+
 @MainActor
 private final class SoundHubViewModel: ObservableObject {
     @Published private(set) var songs: [Song]
@@ -231,6 +373,7 @@ private final class SoundHubViewModel: ObservableObject {
     @Published private(set) var isSignedIn = false
     @Published private(set) var displayName: String
     @Published private(set) var profileImageURL: String?
+    @Published private(set) var profileDetails = SoundHubProfileDetails.empty
     @Published private(set) var remoteUser: SoundHubRemoteUser?
     @Published private(set) var isSyncingMyHub = false
     @Published private(set) var lastMyHubRefreshAt = UserDefaults.standard.object(forKey: "SoundHubMyHubLastRefreshAt") as? Date
@@ -245,15 +388,15 @@ private final class SoundHubViewModel: ObservableObject {
     private var serviceSort: SoundHubCatalogSort = .mostLiked
     private var catalogQuery = ""
     private var catalogRequestID = UUID()
+    private var serviceConnectionID = UUID()
+    private var didStartAfterLegalConsent = false
 
     private let persistence = SoundHubLocalPersistence()
 
     var hasConfiguredRemoteService: Bool {
         guard let value = UserDefaults.standard.string(forKey: "SoundHubAPIBaseURL"),
               let url = URL(string: value) else { return false }
-        guard let host = url.host?.lowercased() else { return false }
-        return url.scheme?.lowercased() == "https" ||
-            (url.scheme?.lowercased() == "http" && ["localhost", "127.0.0.1", "::1"].contains(host))
+        return SoundHubRemoteActions.isAllowedServiceURL(url)
     }
 
     var hasMoreServiceSongs: Bool {
@@ -273,6 +416,7 @@ private final class SoundHubViewModel: ObservableObject {
             forkedSongIDs = state.forkedSongIDs
             displayName = state.displayName
             profileImageURL = state.profileImageURL
+            profileDetails = state.profileDetails
         } else {
             songs = []
             favoriteIDs = []
@@ -281,7 +425,13 @@ private final class SoundHubViewModel: ObservableObject {
             forkedSongIDs = []
             displayName = ""
             profileImageURL = nil
+            profileDetails = .empty
         }
+    }
+
+    func startAfterLegalConsent() {
+        guard !didStartAfterLegalConsent else { return }
+        didStartAfterLegalConsent = true
         if hasConfiguredRemoteService {
             Task { await restoreRemoteSessionIfAvailable() }
         }
@@ -297,12 +447,19 @@ private final class SoundHubViewModel: ObservableObject {
         remoteUser = user
         displayName = user.username
         profileImageURL = user.profilePic
+        profileDetails = .empty
         isSignedIn = true
         favoriteIDs = []
         votes = [:]
         createdSongIDs = []
         forkedSongIDs = []
         persist()
+        do {
+            profileDetails = try await actions.profileDetails()
+            if profileDetails.email.isEmpty { profileDetails.email = user.email ?? "" }
+        } catch {
+            profileMessage = "Signed in, but profile details could not sync: \(error.localizedDescription)"
+        }
         do {
             try await refreshRemoteMyHub()
         } catch {
@@ -318,6 +475,8 @@ private final class SoundHubViewModel: ObservableObject {
             remoteUser = user
             displayName = user.username
             profileImageURL = user.profilePic
+            profileDetails = try await SoundHubRemoteActions(baseURL: url).profileDetails()
+            if profileDetails.email.isEmpty { profileDetails.email = user.email ?? "" }
             isSignedIn = true
             favoriteIDs = []
             votes = [:]
@@ -416,19 +575,25 @@ private final class SoundHubViewModel: ObservableObject {
     }
 
     func toggleFavorite(_ songID: String) {
-        if favoriteIDs.contains(songID) { favoriteIDs.remove(songID) }
-        else { favoriteIDs.insert(songID) }
+        let wasFavorite = favoriteIDs.contains(songID)
+        let shouldAdd = !wasFavorite
+        if shouldAdd { favoriteIDs.insert(songID) }
+        else { favoriteIDs.remove(songID) }
         persist()
         guard remoteUser != nil,
               let value = UserDefaults.standard.string(forKey: "SoundHubAPIBaseURL"),
               let url = URL(string: value) else { return }
-        let shouldAdd = favoriteIDs.contains(songID)
         Task {
             do {
                 let actions = SoundHubRemoteActions(baseURL: url)
                 if shouldAdd { try await actions.addFavorite(songID: songID) }
                 else { try await actions.removeFavorite(songID: songID) }
             } catch {
+                if favoriteIDs.contains(songID) == shouldAdd {
+                    if wasFavorite { favoriteIDs.insert(songID) }
+                    else { favoriteIDs.remove(songID) }
+                    persist()
+                }
                 profileMessage = "Favorite change did not reach SoundHub: \(error.localizedDescription)"
             }
         }
@@ -438,6 +603,7 @@ private final class SoundHubViewModel: ObservableObject {
         let oldValue = votes[songID] ?? 0
         // The legacy client toggles the active vote off when clicked again.
         let nextValue = oldValue == value ? 0 : value
+        let likeDelta = nextValue - oldValue
         votes[songID] = nextValue
         guard let index = songs.firstIndex(where: { $0.id == songID }) else { return }
         var song = songs[index]
@@ -451,6 +617,12 @@ private final class SoundHubViewModel: ObservableObject {
             do {
                 try await SoundHubRemoteActions(baseURL: url).vote(songID: songID, value: nextValue)
             } catch {
+                if votes[songID] == nextValue {
+                    votes[songID] = oldValue
+                    if let index = songs.firstIndex(where: { $0.id == songID }) {
+                        songs[index].likes = max(0, songs[index].likes - likeDelta)
+                    }
+                }
                 profileMessage = "Vote did not reach SoundHub: \(error.localizedDescription)"
             }
         }
@@ -458,6 +630,9 @@ private final class SoundHubViewModel: ObservableObject {
 
     func addSong(title: String, creator: String? = nil, genre: String, description: String, mediaURL: URL?, sourceURL: String? = nil, parent: Song?) async throws -> Song {
         let cleanCreator = creator?.trimmingCharacters(in: .whitespacesAndNewlines)
+        if remoteUser != nil, let mediaURL {
+            _ = try SoundHubRemoteActions.validateUploadFile(at: mediaURL, kind: .audio)
+        }
         let savedMediaURL: URL?
         if let mediaURL {
             savedMediaURL = try await Task.detached(priority: .userInitiated) {
@@ -539,9 +714,33 @@ private final class SoundHubViewModel: ObservableObject {
         persist()
     }
 
-    func saveProfile(name: String, imageURL: String? = nil, imageFileURL: URL? = nil) {
+    func saveProfile(name: String, imageURL: String? = nil, imageFileURL: URL? = nil,
+                     details: SoundHubProfileDetails = .empty) {
         let cleaned = name.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !cleaned.isEmpty else { return }
+        let cleanedDetails = SoundHubProfileDetails(
+            email: details.email.trimmingCharacters(in: .whitespacesAndNewlines),
+            bio: details.bio.trimmingCharacters(in: .whitespacesAndNewlines),
+            location: details.location.trimmingCharacters(in: .whitespacesAndNewlines),
+            website: details.website.trimmingCharacters(in: .whitespacesAndNewlines)
+        )
+        guard cleanedDetails.email.count <= 254,
+              cleanedDetails.email.isEmpty || cleanedDetails.email.range(
+                of: "^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$", options: .regularExpression
+              ) != nil,
+              cleanedDetails.bio.count <= 500, cleanedDetails.location.count <= 120,
+              cleanedDetails.website.count <= 2048 else {
+            profileMessage = "Check the contact email and the length of your profile details."
+            return
+        }
+        if !cleanedDetails.website.isEmpty {
+            guard let website = URL(string: cleanedDetails.website),
+                  website.scheme?.lowercased() == "https", website.host != nil,
+                  website.user == nil, website.password == nil else {
+                profileMessage = "Website must be a valid HTTPS address."
+                return
+            }
+        }
         let cleanedImageURL = imageURL?.trimmingCharacters(in: .whitespacesAndNewlines)
         let nextImageURL: String?
         if let cleanedImageURL, !cleanedImageURL.isEmpty {
@@ -576,7 +775,14 @@ private final class SoundHubViewModel: ObservableObject {
                     for index in songs.indices where createdSongIDs.contains(songs[index].id) {
                         songs[index].creator = updated.username
                     }
-                    profileMessage = "SoundHub profile updated."
+                    do {
+                        profileDetails = try await SoundHubRemoteActions(baseURL: url)
+                            .updateProfileDetails(cleanedDetails)
+                        profileMessage = "SoundHub profile updated."
+                    } catch {
+                        profileMessage = "Name and image were saved, but profile details weren’t: \(error.localizedDescription)"
+                    }
+                    persist()
                 } catch {
                     profileMessage = "Profile update did not reach SoundHub: \(error.localizedDescription)"
                 }
@@ -590,6 +796,7 @@ private final class SoundHubViewModel: ObservableObject {
 
         profileImageURL = nextImageURL
         displayName = cleaned
+        profileDetails = cleanedDetails
         for index in songs.indices where createdSongIDs.contains(songs[index].id) {
             songs[index].creator = cleaned
         }
@@ -599,16 +806,25 @@ private final class SoundHubViewModel: ObservableObject {
 
     func connectToService() {
         let value = apiBaseURLText.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard let url = URL(string: value),
-              let host = url.host?.lowercased(),
-              url.scheme?.lowercased() == "https" ||
-                (url.scheme?.lowercased() == "http" && ["localhost", "127.0.0.1", "::1"].contains(host)) else {
-            serviceMessage = "Enter an HTTPS SoundHub address. HTTP is allowed only for localhost development."
+        guard let url = URL(string: value), SoundHubRemoteActions.isAllowedServiceURL(url) else {
+            serviceMessage = "Enter an HTTPS address without login details, query, or fragment. HTTP is allowed only for localhost development."
             return
         }
 
-        UserDefaults.standard.set(url.absoluteString, forKey: "SoundHubAPIBaseURL")
-        loadRemoteCatalog(sort: serviceSort, from: url)
+        let connectionID = UUID()
+        serviceConnectionID = connectionID
+        serviceMessage = "Checking SoundHub service readiness…"
+        Task {
+            do {
+                try await SoundHubRemoteActions(baseURL: url).checkReadiness()
+                guard connectionID == serviceConnectionID else { return }
+                UserDefaults.standard.set(url.absoluteString, forKey: "SoundHubAPIBaseURL")
+                loadRemoteCatalog(sort: serviceSort, from: url)
+            } catch {
+                guard connectionID == serviceConnectionID else { return }
+                serviceMessage = "SoundHub could not connect: \(error.localizedDescription)"
+            }
+        }
     }
 
     func updateRemoteSort(_ sort: DiscoverySort) {
@@ -744,7 +960,8 @@ private final class SoundHubViewModel: ObservableObject {
                 createdSongIDs: createdSongIDs,
                 forkedSongIDs: forkedSongIDs,
                 displayName: displayName,
-                profileImageURL: profileImageURL
+                profileImageURL: profileImageURL,
+                profileDetails: profileDetails
             ))
         } catch {
             profileMessage = "Couldn't save SoundHub data on this Mac: \(error.localizedDescription)"
@@ -761,6 +978,7 @@ private final class SoundHubViewModel: ObservableObject {
             forkedSongIDs = state.forkedSongIDs
             displayName = state.displayName
             profileImageURL = state.profileImageURL
+            profileDetails = state.profileDetails
         } else {
             songs = []
             favoriteIDs = []
@@ -769,6 +987,7 @@ private final class SoundHubViewModel: ObservableObject {
             forkedSongIDs = []
             displayName = ""
             profileImageURL = nil
+            profileDetails = .empty
         }
     }
 }
@@ -789,6 +1008,7 @@ private struct LocalSoundHubState {
     var forkedSongIDs: Set<String>
     var displayName: String
     var profileImageURL: String?
+    var profileDetails: SoundHubProfileDetails
 }
 
 private struct StoredSoundHubState: Codable {
@@ -799,6 +1019,7 @@ private struct StoredSoundHubState: Codable {
     var forkedSongIDs: [String]
     var displayName: String
     var profileImageURL: String?
+    var profileDetails: SoundHubProfileDetails?
 }
 
 private struct StoredSong: Codable {
@@ -861,7 +1082,8 @@ private struct SoundHubLocalPersistence {
                                   createdSongIDs: Set(stored.createdSongIDs),
                                   forkedSongIDs: Set(stored.forkedSongIDs),
                                   displayName: stored.displayName,
-                                  profileImageURL: stored.profileImageURL)
+                                  profileImageURL: stored.profileImageURL,
+                                  profileDetails: stored.profileDetails ?? .empty)
     }
 
     func save(_ state: LocalSoundHubState) throws {
@@ -873,7 +1095,8 @@ private struct SoundHubLocalPersistence {
                                          createdSongIDs: state.createdSongIDs.sorted(),
                                          forkedSongIDs: state.forkedSongIDs.sorted(),
                                          displayName: state.displayName,
-                                         profileImageURL: state.profileImageURL)
+                                         profileImageURL: state.profileImageURL,
+                                         profileDetails: state.profileDetails)
         let data = try JSONEncoder().encode(stored)
         try data.write(to: fileURL, options: .atomic)
     }
@@ -1197,6 +1420,10 @@ private struct SoundHubWindow: View {
     @State private var soundCloudImportDraft: SoundHubImportDraft?
     @State private var branchParent: Song?
     @State private var profileName = ""
+    @State private var profileEmail = ""
+    @State private var profileBio = ""
+    @State private var profileLocation = ""
+    @State private var profileWebsite = ""
     @State private var profileImageText = ""
     @State private var showingProfilePreview = false
     @State private var profileSoundCloudClientID = UserDefaults.standard.string(forKey: "SoundCloudClientID") ?? ""
@@ -1211,6 +1438,15 @@ private struct SoundHubWindow: View {
     @State private var resolvingSoundCloudTrackIDs: Set<String> = []
     @State private var showingSoundCloudQueue = false
     @State private var showingNowPlaying = false
+    @State private var showingQuickActions = false
+    @AppStorage("SoundHubLegalAcceptedVersion") private var acceptedLegalVersion = ""
+    @AppStorage("SoundHubLegalAcceptedAt") private var acceptedLegalAt = 0.0
+    @AppStorage("SoundHubHasCompletedFirstRun") private var hasCompletedFirstRun = false
+    @State private var legalAcknowledgmentChecked = false
+    @State private var showingLegalDetails = false
+    @State private var showingFirstRunWelcome = false
+    @State private var didActivateAfterConsent = false
+    @State private var legalReceiptMessage: String?
     @State private var soundCloudPlaybackError: String?
     @State private var previewStopTask: Task<Void, Never>?
     @State private var activePreviewToken: UUID?
@@ -1262,6 +1498,93 @@ private struct SoundHubWindow: View {
         )
     }
 
+    private var quickActions: [SoundHubQuickAction] {
+        [
+            SoundHubQuickAction(title: "Go to Home", subtitle: "Discover and browse tracks", symbol: "house", shortcut: "⌘1", isAvailable: true) { page = .discover },
+            SoundHubQuickAction(title: "Open SoundCloud", subtitle: soundCloudAccount.isConnected ? "Uploads, likes, history, and playlists" : "Connect your SoundCloud account", symbol: "waveform", shortcut: "⌘2", isAvailable: true) {
+                page = .soundCloud
+                if !soundCloudAccount.isConnected { showingSoundCloudWelcome = true }
+            },
+            SoundHubQuickAction(title: "Open Song Tree", subtitle: "Browse connected songs and branches", symbol: "point.3.connected.trianglepath.dotted", shortcut: "⌘3", isAvailable: true) { page = .tree },
+            SoundHubQuickAction(title: "Open MyHub", subtitle: "Your saved and created songs", symbol: "square.grid.2x2", shortcut: "⌘4", isAvailable: true) {
+                page = .library
+                if !model.isSignedIn { showingSignIn = true }
+            },
+            SoundHubQuickAction(title: "Create a SoundHub song", subtitle: "Start a song or branch", symbol: "plus.square", shortcut: "⌥⌘N", isAvailable: true) {
+                page = .create
+                if !model.isSignedIn { showingSignIn = true }
+            },
+            SoundHubQuickAction(title: "Open Profile & Settings", subtitle: "Manage SoundCloud setup and profile", symbol: "person.crop.circle", shortcut: "⌘6", isAvailable: true) { page = .profile },
+            SoundHubQuickAction(title: "Find in SoundHub", subtitle: "Search songs, creators, and genres", symbol: "magnifyingglass", shortcut: "⌘F", isAvailable: true) { searchFieldFocused = true },
+            SoundHubQuickAction(title: "New SoundCloud playlist", subtitle: "Create a personal playlist on this Mac", symbol: "music.note.list", shortcut: "⇧⌘N", isAvailable: soundCloudAccount.isConnected) {
+                page = .soundCloud
+                showingNewPlaylistSheet = true
+            },
+            SoundHubQuickAction(title: "Upload track to SoundCloud", subtitle: "Choose audio and optional cover art", symbol: "arrow.up.circle", shortcut: "⌘U", isAvailable: soundCloudAccount.isConnected) {
+                page = .soundCloud
+                showingUploadSheet = true
+            },
+            SoundHubQuickAction(title: soundCloudPlayback.currentTrack == nil ? "Play or pause selected song" : "Play or pause SoundCloud track", subtitle: "Control the current player", symbol: soundCloudPlayback.isPlaying ? "pause.fill" : "play.fill", shortcut: "⇧⌘P", isAvailable: soundCloudPlayback.currentTrack != nil || !selectedSong.id.isEmpty) {
+                if soundCloudPlayback.currentTrack != nil { soundCloudPlayback.togglePlayPause() }
+                else if !selectedSong.id.isEmpty { playback.toggle(song: selectedSong) }
+            }
+        ]
+    }
+
+    private func acceptLegalTerms() {
+        guard legalAcknowledgmentChecked else { return }
+        let acceptedAt = Date()
+        self.acceptedLegalAt = acceptedAt.timeIntervalSince1970
+        self.acceptedLegalVersion = SoundHubLegalTerms.version
+        if let url = SoundHubLegalReceipt.write(
+            acceptedAt: acceptedAt,
+            version: SoundHubLegalTerms.version,
+            userName: model.remoteUser?.username ?? model.displayName
+        ) {
+            legalReceiptMessage = "Consent receipt saved: \(url.lastPathComponent)"
+        } else {
+            legalReceiptMessage = "Consent was recorded on this Mac, but the PDF receipt could not be created. Use Export receipt in Profile."
+        }
+        activateAfterConsent()
+        if !hasCompletedFirstRun { showingFirstRunWelcome = true }
+    }
+
+    private func exportLegalReceipt() {
+        guard acceptedLegalAt > 0 else {
+            legalReceiptMessage = "No consent receipt is recorded on this Mac yet."
+            return
+        }
+        let panel = NSSavePanel()
+        panel.allowedContentTypes = [.pdf]
+        panel.nameFieldStringValue = "SoundHub-Consent-Receipt.pdf"
+        guard panel.runModal() == .OK, let destination = panel.url else { return }
+        guard SoundHubLegalReceipt.write(
+            to: destination,
+            acceptedAt: Date(timeIntervalSince1970: acceptedLegalAt),
+            version: acceptedLegalVersion,
+            userName: model.remoteUser?.username ?? model.displayName
+        ) != nil else {
+            legalReceiptMessage = "Could not export the PDF receipt."
+            return
+        }
+        legalReceiptMessage = "Consent receipt exported."
+    }
+
+    private func activateAfterConsent() {
+        guard !didActivateAfterConsent else { return }
+        didActivateAfterConsent = true
+        model.startAfterLegalConsent()
+        rebuildSearchSuggestionSource(from: catalogSongs)
+        if soundCloudAccount.isConnected {
+            Task { await soundCloudAccount.loadUploads() }
+        }
+        if soundCloudAccount.shouldAskAutoLogin {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) {
+                if soundCloudAccount.shouldAskAutoLogin { showingAutoLoginChoice = true }
+            }
+        }
+    }
+
     var body: some View {
         VStack(spacing: 0) {
             HStack(spacing: 0) {
@@ -1308,6 +1631,36 @@ private struct SoundHubWindow: View {
         }
         .background(SoundHubPalette.background)
         .foregroundStyle(.white)
+        .sheet(isPresented: $showingLegalDetails) {
+            SoundHubLegalDetailsView()
+                .frame(minWidth: 680, minHeight: 620)
+        }
+        .sheet(isPresented: $showingFirstRunWelcome) {
+            SoundHubFirstRunWelcomeView(
+                onExplore: {
+                    hasCompletedFirstRun = true
+                    showingFirstRunWelcome = false
+                },
+                onConnectSoundCloud: {
+                    hasCompletedFirstRun = true
+                    showingFirstRunWelcome = false
+                    page = .soundCloud
+                    showingSoundCloudWelcome = true
+                }
+            )
+            .frame(width: 510, height: 420)
+        }
+        .overlay {
+            if acceptedLegalVersion != SoundHubLegalTerms.version {
+                SoundHubLegalConsentGate(
+                    isChecked: $legalAcknowledgmentChecked,
+                    onReview: { showingLegalDetails = true },
+                    onDecline: { NSApp.terminate(nil) },
+                    onAccept: acceptLegalTerms
+                )
+                .zIndex(20)
+            }
+        }
         .focusedSceneValue(\.soundHubSearchFocused, $searchFieldFocused)
         .focusedSceneValue(\.soundHubPlaybackActions, SoundHubPlaybackActions(
             toggle: {
@@ -1366,7 +1719,8 @@ private struct SoundHubWindow: View {
                 page = .soundCloud
                 showingSoundCloudWelcome = true
             },
-            signOutSoundCloud: { Task { await soundCloudAccount.disconnect() } }
+            signOutSoundCloud: { Task { await soundCloudAccount.disconnect() } },
+            showQuickActions: { showingQuickActions = true }
         ))
         .environmentObject(soundCloudPlayback)
         .environmentObject(soundCloudPlaylistStore)
@@ -1406,6 +1760,10 @@ private struct SoundHubWindow: View {
             )
             .frame(minWidth: 620, minHeight: 500)
         }
+        .sheet(isPresented: $showingQuickActions) {
+            SoundHubQuickActionsView(actions: quickActions)
+                .frame(width: 520, height: 500)
+        }
         .alert("Stay signed in on this Mac?", isPresented: $showingAutoLoginChoice) {
             Button("Not now", role: .cancel) { soundCloudAccount.setAutoLogin(false) }
             Button("Enable auto-login") { soundCloudAccount.setAutoLogin(true) }
@@ -1413,12 +1771,11 @@ private struct SoundHubWindow: View {
             Text("Auto-login saves your SoundCloud session in Keychain so the app can reconnect when it opens. You can change this later in Profile.")
         }
         .onAppear {
-            rebuildSearchSuggestionSource(from: catalogSongs)
-            if !soundCloudAccount.isConnected { showingSoundCloudWelcome = true }
-            else { Task { await soundCloudAccount.loadUploads() } }
-            if soundCloudAccount.shouldAskAutoLogin {
-                DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) {
-                    if soundCloudAccount.shouldAskAutoLogin { showingAutoLoginChoice = true }
+            guard acceptedLegalVersion == SoundHubLegalTerms.version else { return }
+            activateAfterConsent()
+            if !hasCompletedFirstRun {
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) {
+                    if !hasCompletedFirstRun { showingFirstRunWelcome = true }
                 }
             }
         }
@@ -1792,6 +2149,16 @@ private struct SoundHubWindow: View {
                     .zIndex(4)
                 }
             }
+            Button { showingQuickActions = true } label: {
+                Label("Quick Actions", systemImage: "command")
+                    .font(.system(size: 10, weight: .medium))
+                    .foregroundStyle(SoundHubPalette.muted)
+                    .padding(.horizontal, 10).padding(.vertical, 8)
+                    .background(SoundHubPalette.panel, in: RoundedRectangle(cornerRadius: 8))
+            }
+            .buttonStyle(.plain)
+            .help("Search pages and actions (⌘K)")
+            .accessibilityLabel("Open Quick Actions")
             Spacer()
             Button {
                 page = .soundCloud
@@ -2225,6 +2592,10 @@ private struct SoundHubWindow: View {
         .onAppear {
             profileName = model.displayName
             profileImageText = model.profileImageURL ?? ""
+            profileEmail = model.profileDetails.email
+            profileBio = model.profileDetails.bio
+            profileLocation = model.profileDetails.location
+            profileWebsite = model.profileDetails.website
             profileSoundCloudClientID = soundCloudAccount.clientID
         }
         .fileImporter(isPresented: $showingProfileImagePicker,
@@ -2314,6 +2685,21 @@ private struct SoundHubWindow: View {
             Text("SoundHub profile").font(.system(size: 13, weight: .semibold))
             Text("Display name").font(.system(size: 11, weight: .semibold))
             TextField("Your name", text: $profileName).textFieldStyle(.roundedBorder)
+            Text("Contact email").font(.system(size: 11, weight: .semibold))
+            TextField("you@example.com", text: $profileEmail)
+                .textFieldStyle(.roundedBorder)
+            Text("Artist bio · up to 500 characters").font(.system(size: 11, weight: .semibold))
+            TextEditor(text: $profileBio)
+                .font(.system(size: 11))
+                .scrollContentBackground(.hidden)
+                .padding(6)
+                .frame(height: 88)
+                .background(SoundHubPalette.background, in: RoundedRectangle(cornerRadius: 7))
+                .overlay(RoundedRectangle(cornerRadius: 7).stroke(Color.white.opacity(0.08), lineWidth: 1))
+            Text("Location").font(.system(size: 11, weight: .semibold))
+            TextField("City or region", text: $profileLocation).textFieldStyle(.roundedBorder)
+            Text("Website").font(.system(size: 11, weight: .semibold))
+            TextField("https://…", text: $profileWebsite).textFieldStyle(.roundedBorder)
             Text("Profile image URL").font(.system(size: 11, weight: .semibold))
             TextField("https://…", text: $profileImageText).textFieldStyle(.roundedBorder)
             HStack {
@@ -2332,6 +2718,22 @@ private struct SoundHubWindow: View {
             }.buttonStyle(.borderedProminent)
             if let message = model.profileMessage {
                 Text(message).font(.system(size: 10)).foregroundStyle(SoundHubPalette.muted)
+            }
+            Divider().overlay(Color.white.opacity(0.08))
+            Text("Legal & privacy").font(.system(size: 13, weight: .semibold))
+            Text("Terms version \(acceptedLegalVersion.isEmpty ? SoundHubLegalTerms.version : acceptedLegalVersion) · consent receipt stored on this Mac")
+                .font(.system(size: 10)).foregroundStyle(SoundHubPalette.muted)
+            HStack {
+                Button("Quick start") { showingFirstRunWelcome = true }
+                    .buttonStyle(.bordered)
+                Button("Review terms and privacy") { showingLegalDetails = true }
+                    .buttonStyle(.bordered)
+                Button("Export consent PDF") { exportLegalReceipt() }
+                    .buttonStyle(.borderedProminent)
+                    .disabled(acceptedLegalAt <= 0)
+            }
+            if let legalReceiptMessage {
+                Text(legalReceiptMessage).font(.system(size: 10)).foregroundStyle(SoundHubPalette.muted)
             }
         }
         .padding(20).frame(maxWidth: 620, alignment: .leading)
@@ -2353,7 +2755,21 @@ private struct SoundHubWindow: View {
                             .font(.system(size: 11)).foregroundStyle(SoundHubPalette.muted)
                     }
                 }
-                Text("This is how your name and profile image will appear in SoundHub.")
+                if !profileBio.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                    Text(profileBio.trimmingCharacters(in: .whitespacesAndNewlines))
+                        .font(.system(size: 11)).fixedSize(horizontal: false, vertical: true)
+                }
+                HStack(spacing: 8) {
+                    if !profileLocation.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                        Label(profileLocation, systemImage: "mappin.and.ellipse")
+                    }
+                    if !profileWebsite.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
+                       let website = URL(string: profileWebsite) {
+                        Link("Website", destination: website)
+                    }
+                }
+                .font(.system(size: 10)).foregroundStyle(SoundHubPalette.accent)
+                Text("Contact email is saved with your profile and isn’t shown in this public preview.")
                     .font(.system(size: 11)).foregroundStyle(SoundHubPalette.muted)
                     .fixedSize(horizontal: false, vertical: true)
                 HStack {
@@ -2362,7 +2778,11 @@ private struct SoundHubWindow: View {
                     Spacer()
                     Button("Save profile") {
                         model.saveProfile(name: profileName, imageURL: profileImageText,
-                                          imageFileURL: selectedProfileImageURL)
+                                          imageFileURL: selectedProfileImageURL,
+                                          details: SoundHubProfileDetails(email: profileEmail,
+                                                                          bio: profileBio,
+                                                                          location: profileLocation,
+                                                                          website: profileWebsite))
                         showingProfilePreview = false
                     }
                     .buttonStyle(.borderedProminent)
@@ -3077,6 +3497,274 @@ private struct CreateSongView: View {
             Text(title).font(.system(size: 11, weight: .semibold))
             field()
         }
+    }
+}
+
+private enum SoundHubLegalTerms {
+    static let version = "2026-12-28.1"
+    static let legalCenter = URL(string: "https://soundhub-by-black-lion-studios.web.app/legal.html")!
+
+    static let sections: [(String, String)] = [
+        ("Who publishes SoundHub", "SoundHub is developed by Black Lion Studios, a subsidiary of Solid Art Entertainment, LLC. Solid Art Entertainment, LLC is the identified parent company and publisher. The company’s business mailing address, formation jurisdiction, governing law, and monitored legal/privacy/copyright contacts still need to be published and verified. Those details remain part of the continuing legal refinement."),
+        ("Eligibility and accounts", "Use the service only if you can legally agree to these terms where you live. Do not use it if you are under 13. If you are a minor under the age of majority where you live, get a parent or guardian’s permission and supervision. Keep account credentials private, provide accurate account information, and tell the operator through its verified private support channel if you believe an account has been accessed without permission."),
+        ("Permission to use the software", "Solid Art Entertainment, LLC grants you a limited, non-exclusive, non-transferable permission to install and use an authorized SoundHub copy for lawful personal or business music-artist workflows, at no charge under the current release. Do not resell, sublicense, or redistribute the app or its installer without written permission. This permission does not cover third-party software, SoundCloud content, or music rights; their licenses and terms remain separate. Mandatory legal rights are not waived."),
+        ("What the app does", "SoundHub provides a desktop music discovery, playback, catalog, profile, branching, and SoundCloud-connected experience. Features depend on your app version, configured SoundHub service, network, operating system, and third-party availability. SoundHub does not promise uninterrupted access, permanent storage, audience, earnings, or particular performance."),
+        ("Your music and other uploads", "You keep rights you hold in your music, recordings, artwork, writing, and profile material. You are responsible for clearing every right needed for the uses you request, including rights in both the musical composition and the sound recording, samples, performances, artwork, and collaborators’ contributions. Upload only material you own or are authorized to use. Do not upload infringing, unlawful, deceptive, abusive, privacy-invasive, or malware-containing material."),
+        ("Limited license needed to run SoundHub", "When you submit content to a SoundHub service, you give the operator a non-exclusive, worldwide, royalty-free license to host, store, reproduce, process, transmit, display, and make the technical copies needed to provide, secure, and maintain the SoundHub features you request. This license ends when the content is deleted from active service, except for copies retained in backups or records where technically necessary or legally required. This does not transfer ownership or authorize unrelated commercial use of your work."),
+        ("Branches, sharing, and public information", "Song branches and shared catalog items may expose the metadata and audio URL you submit to other SoundHub users. Do not place private, confidential, or personal information in a public title, description, profile, or upload. A profile contact email is stored as account metadata and is not shown in the app’s profile preview. The website privacy notice describes the current known data practices and outstanding items that the publisher must confirm."),
+        ("SoundCloud and other providers", "SoundHub is independent and is not sponsored, affiliated with, or endorsed by SoundCloud. When you connect an account or request a SoundCloud feature, SoundCloud receives the requests and data needed to perform that action and its own terms and privacy notice apply. Do not bypass provider access controls, permissions, rate limits, or creator settings. You are responsible for reviewing provider terms and for content hosted by third parties."),
+        ("Copyright notices and DMCA process", "A DMCA notice, when applicable, should identify the copyrighted work; identify the allegedly infringing SoundHub material and its location; give the claimant’s name and contact details; include a good-faith belief statement; include the required accuracy and authority statements under penalty of perjury; and be signed physically or electronically. A counter-notice should identify the removed material and prior location, include the required good-faith mistake or misidentification statement, provide the subscriber’s name, address, and phone number, include consent to the relevant federal court jurisdiction and acceptance of service, and be signed. A compliant counter-notice may lead to restoration on the statutory timetable unless the claimant files an action seeking a court order. The operator must forward notices as required, act expeditiously where the statute requires, keep records, and reasonably implement a repeat-infringer termination policy. The current publisher has not published a verified designated agent/contact or demonstrated that these intake, review, forwarding, counter-notice, restoration, appeal, and repeat-infringer operations are live. SoundHub must not claim DMCA safe-harbor compliance until those operator requirements are completed. Do not send formal notices through public issue trackers."),
+        ("Privacy, security, and deletion", "The app stores some settings, catalog data, and profile details on your Mac; SoundCloud credentials and optional session data use macOS Keychain. Signed-in SoundHub profile and catalog actions use the configured SoundHub backend. Network providers receive technical information when you use their services. No system can guarantee absolute security. Local data remains on the device until you remove it. The backend’s hosting, retention, account-deletion, and verified privacy-request process need publisher confirmation; see the privacy notice before providing personal information."),
+        ("Prohibited conduct", "Do not use SoundHub to break laws, infringe rights, impersonate others, harass or threaten people, expose private information, probe or disrupt systems, evade limits, upload malicious files, or misrepresent your authority over material. Do not use another person’s account without permission."),
+        ("Malware, tampering, and reverse engineering", "Do not create, install, upload, distribute, or use malware, trojans, credential stealers, hidden payloads, or maliciously altered SoundHub installers or app builds. Do not disable macOS security checks, bypass account/session protections, evade upload limits, inject code into SoundHub, interfere with trusted updates, or use modified clients to abuse SoundHub or providers. Use the official release source and follow macOS Gatekeeper warnings. Do not alter, patch, re-sign, redistribute, or remove ownership/security notices from SoundHub without permission. Reverse engineering is not treated as malware by itself and is restricted only to the extent applicable law permits; nothing here removes non-waivable interoperability, accessibility, security-testing, or other statutory rights. A signature check can detect some changes to an app bundle, but cannot reliably detect malware in general or someone inspecting code. These terms do not make the app tamper-proof."),
+        ("Malware response and recovery", "The intended defense against a malicious SoundHub copy is a publisher-signed, Apple-notarized release and an update/download integrity check. If a future signed release can verify a genuine app-integrity mismatch, the planned response is a clear first warning with a chance to quit and reinstall from the official source. A separately confirmed second event may put SoundHub account and publishing actions into restricted recovery mode. Local user data must remain available for recovery or export. The app will not silently delete itself or user files. This response is not active in the current build: it has no publisher Developer ID signing identity or deployed integrity-verification system. A warning or legal clause cannot detect every malware variant, and inspecting software alone is not evidence of malware."),
+        ("No professional or rights advice", "SoundHub does not determine whether a use is licensed, fair use, cleared by a publisher, or permitted by a provider. Nothing in the app grants music, performance, mechanical, synchronization, publicity, privacy, or other rights. Obtain independent advice where your use requires it."),
+        ("Availability, warranty, and liability", "The app and service are supplied subject to applicable law and the license included with the product. To the extent law permits, the operator does not promise error-free or uninterrupted operation and is not responsible for third-party service changes or content users submit. Mandatory consumer rights remain in force. The operator’s legal identity, governing law, dispute process, warranty exclusions, liability limits, and any exceptions need jurisdiction-specific counsel review before final publication."),
+        ("Changes and ending use", "The operator may change features or update these terms. Material changes should be dated and may require notice or fresh consent. If you do not accept an updated version, stop using the service. You may stop using the app at any time; account deletion and backend-data removal must be requested through a verified channel once the publisher establishes that process."),
+        ("Questions and formal notices", "SoundHub is developed by Black Lion Studios, a subsidiary of Solid Art Entertainment, LLC. The company’s business mailing address and verified support, privacy, and copyright contact channels have not yet been published. The current legal contact page is not yet a reliable address for formal process or statutory requests."),
+    ]
+}
+
+private struct SoundHubLegalConsentGate: View {
+    @Binding var isChecked: Bool
+    @State private var ageConfirmed = false
+    let onReview: () -> Void
+    let onDecline: () -> Void
+    let onAccept: () -> Void
+
+    var body: some View {
+        ZStack {
+            Color.black.opacity(0.84).ignoresSafeArea()
+            VStack(alignment: .leading, spacing: 16) {
+                HStack(spacing: 12) {
+                    Image(systemName: "doc.text.magnifyingglass")
+                        .font(.system(size: 26)).foregroundStyle(SoundHubPalette.accent)
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text("Before you use SoundHub")
+                            .font(.system(size: 22, weight: .bold, design: .rounded))
+                        Text("Latest update · December 28, 2026 · \(SoundHubLegalTerms.version)")
+                            .font(.system(size: 11)).foregroundStyle(SoundHubPalette.muted)
+                    }
+                }
+                Text("Please review the terms and privacy information. SoundHub includes user-submitted music and optional SoundCloud and SoundHub account connections.")
+                    .font(.system(size: 12)).fixedSize(horizontal: false, vertical: true)
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 12) {
+                        legalBullet("Only upload or branch music and artwork you own or have permission to use. Composition and recording rights can be separate.")
+                        legalBullet("You keep your rights. For signed-in uploads, you allow the limited hosting and processing needed to provide the SoundHub features you request.")
+                        legalBullet("Song metadata and audio URLs you submit may be visible to other SoundHub users. Keep personal or confidential details out of public fields.")
+                        legalBullet("SoundCloud is a separate service with its own terms and privacy practices. SoundHub is independent and not endorsed by SoundCloud.")
+                        legalBullet("The app stores local profile/catalog data on this Mac. Connected account actions use the configured SoundHub backend. Review the detailed privacy notice for known data handling and publisher items still needing confirmation.")
+                        legalBullet("SoundHub is developed by Black Lion Studios, a subsidiary of Solid Art Entertainment, LLC. The company address, governing-law details, and monitored privacy/copyright contacts are still being completed.")
+                        legalBullet("Only download SoundHub from the official release source and heed macOS Gatekeeper warnings. The current build has no publisher Developer ID signature or notarization.")
+                    }
+                }
+                .frame(maxHeight: 220)
+                .padding(12)
+                .background(SoundHubPalette.background, in: RoundedRectangle(cornerRadius: 10))
+                Button(action: onReview) {
+                    Label("Read full terms and privacy details", systemImage: "arrow.up.right.square")
+                }.buttonStyle(.link)
+                Toggle("I have read and agree to the SoundHub terms and privacy notice.", isOn: $isChecked)
+                    .font(.system(size: 11, weight: .medium))
+                Toggle("I am at least 13. If I am a minor where I live, I have permission from a parent or guardian.", isOn: $ageConfirmed)
+                    .font(.system(size: 11, weight: .medium))
+                HStack {
+                    Button("Decline and quit") { onDecline() }.buttonStyle(.bordered)
+                    Spacer()
+                    Button("Agree and continue") { onAccept() }
+                        .buttonStyle(.borderedProminent)
+                        .disabled(!isChecked || !ageConfirmed)
+                }
+                Text("A dated PDF receipt will be saved on this Mac. You can export another copy from Profile. The receipt records your acknowledgment and is not a guarantee that every term is enforceable.")
+                    .font(.system(size: 10)).foregroundStyle(SoundHubPalette.muted)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            .padding(24)
+            .frame(width: 590, height: 590)
+            .background(SoundHubPalette.panel, in: RoundedRectangle(cornerRadius: 18))
+            .overlay(RoundedRectangle(cornerRadius: 18).stroke(SoundHubPalette.accent.opacity(0.28), lineWidth: 1))
+            .foregroundStyle(.white)
+        }
+        .accessibilityAddTraits(.isModal)
+    }
+
+    private func legalBullet(_ text: String) -> some View {
+        HStack(alignment: .top, spacing: 9) {
+            Image(systemName: "checkmark.circle.fill").foregroundStyle(SoundHubPalette.accent).padding(.top, 1)
+            Text(text).font(.system(size: 11)).fixedSize(horizontal: false, vertical: true)
+        }
+    }
+}
+
+private struct SoundHubLegalDetailsView: View {
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            HStack {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("SoundHub terms and privacy")
+                        .font(.system(size: 22, weight: .bold, design: .rounded))
+                    Text("Latest update · December 28, 2026 · version \(SoundHubLegalTerms.version)")
+                        .font(.system(size: 10)).foregroundStyle(SoundHubPalette.muted)
+                }
+                Spacer()
+                Link("Legal center", destination: SoundHubLegalTerms.legalCenter)
+            }
+            ScrollView {
+                VStack(alignment: .leading, spacing: 14) {
+                    ForEach(Array(SoundHubLegalTerms.sections.enumerated()), id: \.offset) { _, section in
+                        VStack(alignment: .leading, spacing: 5) {
+                            Text(section.0).font(.system(size: 13, weight: .semibold))
+                            Text(section.1).font(.system(size: 11)).foregroundStyle(SoundHubPalette.muted)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
+                    }
+                    VStack(alignment: .leading, spacing: 6) {
+                        Text("Official guidance reviewed")
+                            .font(.system(size: 13, weight: .semibold))
+                        Link("FTC COPPA guidance", destination: URL(string: "https://www.ftc.gov/business-guidance/resources/complying-coppa-frequently-asked-questions")!)
+                        Link("U.S. Copyright Office: Section 512", destination: URL(string: "https://www.copyright.gov/512/")!)
+                        Link("17 U.S.C. § 1201: anti-circumvention and interoperability", destination: URL(string: "https://uscode.house.gov/us/usc/119-134/t17/s1201/")!)
+                        Link("EU Software Directive: observation and interoperability", destination: URL(string: "https://eur-lex.europa.eu/legal-content/EN/ALL/?uri=celex:32009L0024")!)
+                        Link("Apple App Review Guidelines: user-generated content", destination: URL(string: "https://developer.apple.com/app-store/review/guidelines/")!)
+                        Link("EU GDPR: information to provide when collecting data", destination: URL(string: "https://eur-lex.europa.eu/legal-content/ENG/ALL/?uri=celex%3A32016R0679")!)
+                        Link("California privacy notices", destination: URL(string: "https://cppa.ca.gov/pdf/general_notices.pdf")!)
+                        Link("Apple: notarize macOS software before distribution", destination: URL(string: "https://developer.apple.com/documentation/security/notarizing-macos-software-before-distribution")!)
+                    }.font(.system(size: 11))
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
+        }
+        .padding(22)
+        .background(SoundHubPalette.background)
+        .foregroundStyle(.white)
+    }
+}
+
+private enum SoundHubLegalReceipt {
+    static func write(acceptedAt: Date, version: String, userName: String) -> URL? {
+        let folder = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)
+            .first?.appendingPathComponent("SoundHub/Legal", isDirectory: true)
+        guard let folder else { return nil }
+        do {
+            try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+            let formatter = ISO8601DateFormatter()
+            formatter.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+            let stamp = Int(acceptedAt.timeIntervalSince1970)
+            let url = folder.appendingPathComponent("SoundHub-Consent-\(stamp).pdf")
+            return write(to: url, acceptedAt: acceptedAt, version: version, userName: userName)
+        } catch { return nil }
+    }
+
+    @discardableResult
+    static func write(to url: URL, acceptedAt: Date, version: String, userName: String) -> URL? {
+        let formatter = ISO8601DateFormatter()
+        formatter.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+        let account = userName.trimmingCharacters(in: .whitespacesAndNewlines)
+        let receipt = """
+        SOUNDHUB — USER CONSENT RECEIPT
+
+        Consent recorded: \(formatter.string(from: acceptedAt)) (UTC)
+        Latest update: December 28, 2026 · terms and notice version \(version)
+        SoundHub account or local profile name: \(account.isEmpty ? "Not provided" : account)
+        Application: SoundHub for macOS · version \(Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "unknown")
+
+        The user selected “I have read and agree to the SoundHub terms and privacy notice,” confirmed the displayed minimum-age/guardian-permission statement, and then selected “Agree and continue” in the app.
+
+        The acknowledgment covered the terms and privacy notice shown in the app, including the free, limited software-use permission; user responsibility for music and artwork rights; the limited license needed to host and operate user-submitted content; visibility of submitted song information; SoundCloud and other third-party services; local and backend data handling; account and content restrictions; copyright notices and counter-notices; and restrictions against malware and maliciously altered builds. Reverse engineering alone is not treated as malware, and applicable statutory rights remain. The terms disclose that the first-warning/second-recovery response is not active in the current build, which lacks publisher Developer ID signing and notarization.
+
+        SoundHub stores this receipt locally on the Mac. This PDF is a record of the app’s acknowledgment event. It is not a cryptographic signature, does not prove the identity of the person operating the Mac, and does not establish that every term is enforceable or that required publisher, privacy, copyright, or jurisdiction-specific compliance steps are complete.
+
+        Developer: Black Lion Studios, a subsidiary of Solid Art Entertainment, LLC. The company’s address, formation jurisdiction, governing law, and monitored legal/privacy/copyright contacts still need to be published and verified.
+        Legal center: \(SoundHubLegalTerms.legalCenter.absoluteString)
+        """
+
+        let page = ConsentReceiptView(text: receipt)
+        page.frame = NSRect(x: 0, y: 0, width: 612, height: 792)
+        let info = (NSPrintInfo.shared.copy() as? NSPrintInfo) ?? NSPrintInfo()
+        info.paperSize = NSSize(width: 612, height: 792)
+        info.leftMargin = 42
+        info.rightMargin = 42
+        info.topMargin = 40
+        info.bottomMargin = 40
+        info.jobDisposition = .save
+        info.dictionary()[NSPrintInfo.AttributeKey(rawValue: "NSPrintJobSavingURL")] = url
+        let operation = NSPrintOperation(view: page, printInfo: info)
+        operation.showsPrintPanel = false
+        operation.showsProgressPanel = false
+        return operation.run() ? url : nil
+    }
+}
+
+private final class ConsentReceiptView: NSView {
+    private let text: String
+
+    init(text: String) {
+        self.text = text
+        super.init(frame: NSRect(x: 0, y: 0, width: 612, height: 792))
+    }
+
+    required init?(coder: NSCoder) { nil }
+
+    override func draw(_ dirtyRect: NSRect) {
+        let heading = NSAttributedString(string: text, attributes: [
+            .font: NSFont.systemFont(ofSize: 11),
+            .foregroundColor: NSColor.black,
+            .paragraphStyle: {
+                let style = NSMutableParagraphStyle()
+                style.lineSpacing = 4
+                return style
+            }()
+        ])
+        heading.draw(in: bounds.insetBy(dx: 42, dy: 42))
+    }
+}
+
+private struct SoundHubFirstRunWelcomeView: View {
+    let onExplore: () -> Void
+    let onConnectSoundCloud: () -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 18) {
+            HStack(spacing: 12) {
+                Image(systemName: "waveform.path").font(.system(size: 28)).foregroundStyle(SoundHubPalette.accent)
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("Welcome to SoundHub").font(.system(size: 23, weight: .bold, design: .rounded))
+                    Text("A quick start, whenever you’re ready.")
+                        .font(.system(size: 12)).foregroundStyle(SoundHubPalette.muted)
+                }
+            }
+            VStack(alignment: .leading, spacing: 14) {
+                firstRunFeature("Discover music", "Browse and search the SoundHub catalog without connecting another account.", symbol: "sparkle.magnifyingglass")
+                firstRunFeature("Connect SoundCloud when you choose", "Your uploads, likes, and playlists are optional. You can connect later from Profile.", symbol: "waveform")
+                firstRunFeature("Create and branch tracks", "Sign in to a configured SoundHub service to publish tracks, branch existing songs, and sync your member library.", symbol: "point.3.connected.trianglepath.dotted")
+            }
+            Spacer(minLength: 0)
+            HStack {
+                Button("Connect SoundCloud") { onConnectSoundCloud() }
+                    .buttonStyle(.bordered)
+                Spacer()
+                Button("Start exploring") { onExplore() }
+                    .buttonStyle(.borderedProminent)
+            }
+        }
+        .padding(24)
+        .background(SoundHubPalette.background)
+        .foregroundStyle(.white)
+    }
+
+    private func firstRunFeature(_ title: String, _ detail: String, symbol: String) -> some View {
+        HStack(alignment: .top, spacing: 12) {
+            Image(systemName: symbol).font(.system(size: 16)).foregroundStyle(SoundHubPalette.accent)
+                .frame(width: 23)
+            VStack(alignment: .leading, spacing: 4) {
+                Text(title).font(.system(size: 13, weight: .semibold))
+                Text(detail).font(.system(size: 11)).foregroundStyle(SoundHubPalette.muted)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+        .padding(12)
+        .background(SoundHubPalette.panel, in: RoundedRectangle(cornerRadius: 10))
     }
 }
 
@@ -4571,22 +5259,27 @@ private final class SoundHubPlaybackModel: ObservableObject {
         timeObserver = newPlayer.addPeriodicTimeObserver(
             forInterval: CMTime(seconds: 0.25, preferredTimescale: 600), queue: .main
         ) { [weak self, weak newPlayer] time in
-            guard let self else { return }
             let elapsed = time.seconds
             let itemDuration = newPlayer?.currentItem?.duration.seconds ?? 0
-            if elapsed.isFinite { self.currentTime = max(0, elapsed) }
-            if itemDuration.isFinite && itemDuration > 0 { self.duration = itemDuration }
-            if newPlayer?.currentItem?.status == .failed {
-                self.isPlaying = false
-                self.statusMessage = "Could not play this audio file."
+            let itemFailed = newPlayer?.currentItem?.status == .failed
+            Task { @MainActor [weak self] in
+                guard let self else { return }
+                if elapsed.isFinite { self.currentTime = max(0, elapsed) }
+                if itemDuration.isFinite && itemDuration > 0 { self.duration = itemDuration }
+                if itemFailed {
+                    self.isPlaying = false
+                    self.statusMessage = "Could not play this audio file."
+                }
             }
         }
         endObserver = NotificationCenter.default.addObserver(
             forName: .AVPlayerItemDidPlayToEndTime, object: newPlayer.currentItem, queue: .main
         ) { [weak self] _ in
-            guard let self else { return }
-            self.isPlaying = false
-            self.statusMessage = "Finished"
+            Task { @MainActor [weak self] in
+                guard let self else { return }
+                self.isPlaying = false
+                self.statusMessage = "Finished"
+            }
         }
         newPlayer.play()
         isPlaying = true

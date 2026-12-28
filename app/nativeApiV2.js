@@ -182,6 +182,41 @@ router.get('/me', requireAuth, function(req, res) {
   });
 });
 
+router.get('/me/profile/metadata', requireAuth, function(req, res) {
+  invoke('getProfileMetadata', [req.nativeUserId], function(profile, error) {
+    if (error) return fail(res, error);
+    res.set('Cache-Control', 'no-store');
+    res.json({profile: profile || {email: '', bio: '', location: '', website: ''}});
+  });
+});
+
+router.put('/me/profile/metadata', sameOrigin, requireAuth, function(req, res) {
+  var body = req.body || {};
+  var email = typeof body.email === 'string' ? body.email.trim() : null;
+  var bio = typeof body.bio === 'string' ? body.bio.trim() : null;
+  var location = typeof body.location === 'string' ? body.location.trim() : null;
+  var website = typeof body.website === 'string' ? body.website.trim() : null;
+  if (email == null || email.length > 254 || (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) ||
+      bio == null || bio.length > 500 || location == null || location.length > 120 ||
+      website == null || website.length > 2048) {
+    return res.status(400).json({error: 'invalid_profile_metadata'});
+  }
+  if (website) {
+    var parsedWebsite;
+    try { parsedWebsite = new URL(website); } catch (error) { return res.status(400).json({error: 'invalid_profile_website'}); }
+    if (parsedWebsite.protocol !== 'https:' || !parsedWebsite.hostname ||
+        parsedWebsite.username || parsedWebsite.password) {
+      return res.status(400).json({error: 'invalid_profile_website'});
+    }
+  }
+  invoke('updateProfileMetadata', [req.nativeUserId, {email: email, bio: bio, location: location, website: website}],
+    function(profile, error) {
+      if (error) return fail(res, error);
+      res.set('Cache-Control', 'no-store');
+      res.json({profile: profile});
+    });
+});
+
 router.get('/songs', function(req, res) {
   var page = Number(req.query.page || 1);
   var requestedSort = req.query.sort;

@@ -44,6 +44,16 @@ var User = orm.define('users', {
   profilePic: { type: Sequelize.STRING, defaultValue: 'https://s3-us-west-2.amazonaws.com/soundhub/a09c6b4f-d38d-45ea-a533-d923ee68b305_placeholder.jpg' }
 });
 
+// Optional public artist details live in their own table so existing user
+// rows can gain profile metadata without a destructive users-table migration.
+var UserProfileMetadata = orm.define('userProfileMetadata', {
+  userId: { type: Sequelize.INTEGER, allowNull: false, unique: 'user_profile_metadata_user_unique' },
+  email: { type: Sequelize.STRING(254), allowNull: false, defaultValue: '' },
+  bio: { type: Sequelize.TEXT, allowNull: false, defaultValue: '' },
+  location: { type: Sequelize.STRING(120), allowNull: false, defaultValue: '' },
+  website: { type: Sequelize.STRING(2048), allowNull: false, defaultValue: '' }
+});
+
 // Define the join table which joins Users and 'forked' SongNodes
 var Fork = orm.define('forks', {
   userId: { type: Sequelize.INTEGER, allowNull: false },
@@ -446,6 +456,8 @@ exports.addFav = addFav;
 exports.removeFav = removeFav;
 exports.myVotes = myVotes;
 exports.addVote = addVote;
+exports.getProfileMetadata = getProfileMetadata;
+exports.updateProfileMetadata = updateProfileMetadata;
 
 
 
@@ -516,3 +528,36 @@ var treeify = function(nodesArray) {
 };
 
 exports.treeify = treeify
+
+function profileMetadataValues(record) {
+  var value = record && (record.dataValues || record);
+  return {
+    email: value && value.email || '',
+    bio: value && value.bio || '',
+    location: value && value.location || '',
+    website: value && value.website || ''
+  };
+}
+
+function getProfileMetadata(userId, callback) {
+  UserProfileMetadata.findOne({where: {userId: userId}})
+    .then(function(record) { callback(profileMetadataValues(record)); })
+    .catch(function(error) { callback(null, error); });
+}
+
+function updateProfileMetadata(userId, metadata, callback) {
+  var values = {
+    email: metadata.email,
+    bio: metadata.bio,
+    location: metadata.location,
+    website: metadata.website
+  };
+  UserProfileMetadata.findOrCreate({
+    where: {userId: userId},
+    defaults: Object.assign({userId: userId}, values)
+  }).then(function(result) {
+    return result[0].update(values);
+  }).then(function(record) {
+    callback(profileMetadataValues(record));
+  }).catch(function(error) { callback(null, error); });
+}

@@ -30,7 +30,19 @@ server.use(function(req, res, next) {
   next();
 });
 
-server.use(bodyParser.json());
+// Native and legacy JSON requests are metadata-only. Keep a firm upper bound
+// so malformed or oversized payloads cannot consume unbounded memory.
+server.use(bodyParser.json({limit: '256kb'}));
+
+server.use(function jsonBodyErrors(error, req, res, next) {
+  if (error && error.type === 'entity.too.large') {
+    return res.status(413).json({error: 'request_body_too_large'});
+  }
+  if (error && error.type === 'entity.parse.failed') {
+    return res.status(400).json({error: 'invalid_json'});
+  }
+  next(error);
+});
 
 if (process.env.TRUST_PROXY === '1') server.set('trust proxy', 1);
 

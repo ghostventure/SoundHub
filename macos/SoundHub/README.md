@@ -6,7 +6,7 @@ Native SwiftUI SoundCloud account client for macOS, with SoundHub catalog workfl
 
 The current macOS release is version 1.0.2 (build 3), requires macOS 13 or later, and includes public SoundCloud track discovery and optional upload cover art. It is ad-hoc signed and not notarized by Apple.
 
-The current interface includes Home with paginated search/sorting and track actions, a hierarchical Song Tree, MyHub collections, profile editing, song/branch creation, and a direct SoundCloud account library with uploads, likes, recent history, personal playlists, uploads/metadata management, direct playback, and a queue. SoundHub member actions require a configured backend and an authenticated account. The app uses an HttpOnly session cookie.
+The current interface includes Home with paginated search/sorting and track actions, a hierarchical Song Tree, MyHub collections, profile editing, song/branch creation, and a direct SoundCloud account library with uploads, likes, recent history, personal playlists, uploads/metadata management, direct playback, and a queue. SoundHub member actions require a configured backend and an authenticated account. The app uses an HttpOnly session cookie. First launch requires a versioned terms/privacy acknowledgment and creates a local PDF receipt; see [`docs/SOUNDHUB_MACOS_LEGAL_TERMS.md`](../../docs/SOUNDHUB_MACOS_LEGAL_TERMS.md) for the draft terms, privacy summary, official references, and publisher launch checklist.
 
 The SoundCloud library supports public-track discovery in Explore, paged search results, compact rows, lazy loading of visible track rows, search/filter recovery, multi-select queueing, and playing or queueing a whole playlist. Queue items can be reordered by dragging when shuffle is off. SoundCloud uploads support optional JPG/PNG cover art up to 2 MB, while large audio assets are streamed from disk. File-menu actions cover song and playlist creation, SoundCloud uploads, audio downloads for the selected song, and library refresh. The SoundHub app menu opens Profile, MyHub, and SoundCloud and provides account connection actions.
 
@@ -20,6 +20,6 @@ This port is based on the legacy React/Node source in this repository; no separa
 
 The existing SoundHub wave mark is used in the window and macOS Dock. Open `SoundHub.xcodeproj` and build the `SoundHub` scheme for macOS 13 or later. The app enforces a single running instance per macOS user.
 
-Key shortcuts include ⌘1–⌘6 for navigation, ⌘F to focus search, ⇧⌘P for play/pause, ⌥⌘←/→ for previous/next, ⌥⌘N for a new song, ⇧⌘N for a new playlist, ⌘U for upload, ⇧⌘E to download the selected song's audio, ⇧⌘R to refresh SoundCloud uploads, and ⌘, to open Profile.
+Key shortcuts include ⌘K for searchable Quick Actions, ⌘1–⌘6 for navigation, ⌘F to focus search, ⇧⌘P for play/pause, ⌥⌘←/→ for previous/next, ⌥⌘N for a new song, ⇧⌘N for a new playlist, ⌘U for upload, ⇧⌘E to download the selected song's audio, ⇧⌘R to refresh SoundCloud uploads, and ⌘, to open Profile.
 
 See [the SoundCloud user guide](../../docs/SOUNDCLOUD_USER_GUIDE.md) for setup and app workflows.
