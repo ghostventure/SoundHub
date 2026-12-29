@@ -115,7 +115,7 @@ The operator may change features or terms. Material changes should carry an effe
 - The app stores SoundCloud Client Secret and optional saved session data in macOS Keychain. Do not infer that all other local app files are separately encrypted by SoundHub.
 - The profile includes display name, optional profile image URL, contact email, bio, location, and HTTPS website. Contact email is not rendered in the in-app profile preview.
 - If signed in, profile metadata and SoundHub member actions are sent to the user-configured SoundHub backend. The backend’s actual hosting provider, data region, backups, staff access, retention, deletion, and subprocessors must be documented by the publisher.
-- SoundCloud receives account requests when the user connects or uses SoundCloud features. GitHub receives network requests if the user follows the release link. Each provider has its own policies.
+- SoundCloud receives account requests when the user connects or uses SoundCloud features. When the user runs the Mac installation manager, it requests the latest stable release metadata and downloads the matching app DMG from the fixed GitHub repository. GitHub receives those release API and asset requests; the website does not expose a musician-facing GitHub download link. Each provider has its own policies.
 - The website privacy notice says Firebase Hosting may process technical request data and that Google Fonts are loaded by the website. Confirm current hosting configuration, logging, provider terms, and retention rather than assuming this is a full description of the app backend.
 
 ### Purposes and choices

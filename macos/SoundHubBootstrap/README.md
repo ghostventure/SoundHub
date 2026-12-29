@@ -6,6 +6,8 @@ After verification, the manager asks the user to choose **Install** or **Later**
 
 The manager never launches the downloaded app before the user approves installation and never clears quarantine or disables Gatekeeper. After the authorized copy succeeds, it opens SoundHub; SoundHub's own first-run Terms and Privacy acknowledgement remains active and macOS security checks are not bypassed. The window also keeps an **Open SoundHub** button in case the automatic launch does not succeed.
 
+The public download is the manager-only ZIP hosted on Firebase at <https://soundhub-by-black-lion-studios.web.app/downloads/SoundHub-Installation-Manager-macOS-1.0.3.zip>. The manager fetches the separate app DMG from the fixed `ghostventure/SoundHub` GitHub release; it does not direct musicians to the release page. The current app payload is `SoundHub-macOS-1.0.3-build4.dmg` in release `v1.0.3`.
+
 Build and package a universal `arm64` + `x86_64` manager-only ZIP with:
 
 ```sh

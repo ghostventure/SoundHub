@@ -9,6 +9,8 @@
 - Added `docs/SOUNDHUB_MACOS_LEGAL_TERMS.md` with Terms, DMCA guidance, privacy disclosures, malware/security policy, and a publisher compliance checklist.
 - Added a separate universal macOS bootstrap manager that fetches the latest stable DMG, verifies GitHub's asset digest and size, asks for installation approval, then uses the macOS administrator dialog to update `/Applications/SoundHub.app`.
 - The bootstrap manager opens SoundHub only after the user approves installation. It does not bundle the SoundHub app, clear Gatekeeper quarantine, or notarize the release.
+- Distribution follows the manager-only website flow: Firebase hosts `SoundHub-Installation-Manager-macOS-1.0.3.zip`; the manager fetches `SoundHub-macOS-1.0.3-build4.dmg` from the [GitHub v1.0.3 release](https://github.com/ghostventure/SoundHub/releases/tag/v1.0.3). Musicians start at the Firebase site and do not need to visit GitHub.
+- The universal app DMG is ad-hoc signed and not notarized by Apple. The manager ZIP contains only the manager app, not `SoundHub.app` or the DMG.
 
 ## 1.0.2 · 2026-12-22
 

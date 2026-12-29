@@ -1,5 +1,14 @@
 # SoundHub website and macOS release notes
 
+## Latest update · 2026-12-28 · Manager-only downloads
+
+- The live website is <https://soundhub-by-black-lion-studios.web.app/>. Its Windows and Mac download buttons serve small manager files from Firebase; neither button serves a SoundHub app payload.
+- Windows manager: <https://soundhub-by-black-lion-studios.web.app/downloads/SoundHub-Installation-Manager-Windows-1.0.3.exe>. It fetches the separate Windows package from the [GitHub v1.0.3 release](https://github.com/ghostventure/soundcloud-desktop/releases/tag/v1.0.3).
+- Mac manager: <https://soundhub-by-black-lion-studios.web.app/downloads/SoundHub-Installation-Manager-macOS-1.0.3.zip>. It fetches and verifies the universal `SoundHub-macOS-1.0.3-build4.dmg` from the [GitHub v1.0.3 release](https://github.com/ghostventure/SoundHub/releases/tag/v1.0.3), then offers **Install** or **Later**.
+- Firebase serves each manager's `.sha256` sidecar. The manager releases and app payloads stay on GitHub; musicians do not have to browse GitHub.
+- The Mac app is ad-hoc signed and not notarized by Apple. The manager ZIP contains only `SoundHub Installer.app`; it does not bundle `SoundHub.app` or the DMG.
+- The source of truth for the live website is the local `SoundHubMarketingSite` workspace, not the old reconstructed `/tmp/soundhub-firebase-site` tree.
+
 ## Live addresses
 
 - Original production site: <https://soundhub-by-black-lion-studios.web.app/>.
@@ -8,7 +17,7 @@
 - Windows 1.0.1 PDF guide: <https://soundhub-by-black-lion-studios.web.app/SoundHub-User-Guide-1.0.1.pdf>.
 - Mac online guide: <https://soundhub-by-black-lion-studios.web.app/mac-guide.html>.
 - Mac PDF guide: <https://soundhub-by-black-lion-studios.web.app/SoundHub-Mac-User-Guide.pdf>.
-- Mac app ZIP: <https://soundhub-by-black-lion-studios.web.app/downloads/SoundHub-macOS.zip>.
+- Mac installation manager ZIP: <https://soundhub-by-black-lion-studios.web.app/downloads/SoundHub-Installation-Manager-macOS-1.0.3.zip>.
 
 ## Firebase hosting
 
@@ -18,7 +27,7 @@
 - Alias site ID: `soundhub-blsdesktop`.
 - The attempted `soundhub-bls` site was deleted. Firebase states that its site ID cannot be reactivated; do not try to reuse it.
 
-## Mac build distribution
+## Historical Mac build distribution
 
 - Built universal `x86_64` + `arm64` from `macos/SoundHub/Sources` with Command Line Tools because full Xcode/`xcodebuild` is not installed on this Mac.
 - Previous app bundle version: `1.0.1` (build 2); current app bundle version: `1.0.2` (build 3); target minimum: macOS 13.
