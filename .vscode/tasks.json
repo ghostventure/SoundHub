@@ -18,6 +18,12 @@
       "problemMatcher": "$gcc"
     },
     {
+      "label": "SoundHub: Build macOS bootstrap manager ZIP",
+      "type": "shell",
+      "command": "${workspaceFolder}/scripts/build-bootstrap-manager.sh",
+      "problemMatcher": "$gcc"
+    },
+    {
       "label": "SoundHub: Check backend syntax",
       "type": "shell",
       "command": "${workspaceFolder}/scripts/check-backend.sh",

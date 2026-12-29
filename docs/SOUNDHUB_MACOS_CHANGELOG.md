@@ -1,12 +1,14 @@
 # SoundHub for macOS — Change Notes
 
-## Unreleased
+## 1.0.3 · 2026-12-28
 
 - Added a versioned first-run Terms and Privacy acknowledgment, an age/guardian self-confirmation, and a local consent PDF saved automatically to `~/Documents/SoundHub Legal Notices.pdf`.
 - Added profile contact email, artist bio, location, and HTTPS website fields, with local persistence and authenticated SoundHub account sync.
 - Added a VS Code workspace with build, run, and backend syntax-check tasks; Xcode remains required for macOS app builds.
 - Hardened service URL validation, authenticated redirects, readiness checks, optimistic action rollback, and streamed upload handling; bounded JSON request bodies on the Express backend.
 - Added `docs/SOUNDHUB_MACOS_LEGAL_TERMS.md` with Terms, DMCA guidance, privacy disclosures, malware/security policy, and a publisher compliance checklist.
+- Added a separate universal macOS bootstrap manager that fetches the latest stable DMG, verifies GitHub's asset digest and size, asks for installation approval, then uses the macOS administrator dialog to update `/Applications/SoundHub.app`.
+- The bootstrap manager opens SoundHub only after the user approves installation. It does not bundle the SoundHub app, clear Gatekeeper quarantine, or notarize the release.
 
 ## 1.0.2 · 2026-12-22
 
