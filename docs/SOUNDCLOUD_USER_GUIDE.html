@@ -25,61 +25,103 @@ strong { color: #173c31; }
 </head>
 <body>
 <h1>SoundHub for Mac — User Guide</h1>
-<p>SoundHub for Mac connects to your SoundCloud account so you can browse and play your music from one place. Your SoundCloud login and library work directly with SoundCloud. SoundHub stores your Client ID locally and keeps your Client Secret and optional saved session in macOS Keychain.</p>
-<p>SoundHub by Black Lion Studios: <a href="https://soundhub-blsdesktop.web.app">soundhub-blsdesktop.web.app</a></p>
-<h2>First-time setup</h2>
+<p>SoundHub brings together a community music catalog and your SoundCloud account. You can browse and play SoundCloud music, manage your own SoundCloud library, and use SoundHub community features when a SoundHub service is available.</p>
+<p>SoundHub for Mac is made by Black Lion Studios: <a href="https://soundhub-blsdesktop.web.app">soundhub-blsdesktop.web.app</a></p>
+<h2>Before you start</h2>
+<ul>
+<li>SoundHub requires macOS 13 or later and runs on Intel and Apple silicon Macs.</li>
+<li>You do not need to change macOS settings or grant SoundHub blanket permissions just to open and use it. When you choose a file to upload or a place to save a download, macOS gives SoundHub access to that selection.</li>
+<li>SoundCloud and remote SoundHub features need an internet connection. Local playlists and other locally saved information remain on this Mac.</li>
+<li>SoundCloud connection is optional. You can open the app and explore its available SoundHub catalog without signing in to SoundCloud.</li>
+<li>The installer may ask for an administrator password when it installs or updates SoundHub in <code>/Applications</code>. That authorizes the install; it is not a permission SoundHub needs every time it runs.</li>
+</ul>
+<h2>Download and install</h2>
+<p>From the Mac download card on the SoundHub website, download the <a href="https://soundhub-by-black-lion-studios.web.app/downloads/SoundHub-Installation-Manager-macOS-1.0.3.zip">macOS Installation Manager</a> ZIP. Its <a href="https://soundhub-by-black-lion-studios.web.app/downloads/SoundHub-Installation-Manager-macOS-1.0.3.zip.sha256">SHA-256 checksum</a> is posted beside the download. Open the ZIP and launch <strong>SoundHub Installer</strong>. The manager downloads the latest stable SoundHub disk image from the official release and checks its SHA-256 digest before offering <strong>Install</strong> or <strong>Later</strong>. Choose <strong>Install</strong> to continue. Keep SoundHub closed during an update.</p>
+<p>The manager opens SoundHub after installation. Both the current manager and app are ad-hoc signed and not notarized by Apple. The installer does not turn off macOS security checks. If macOS blocks an open, follow the site&#x27;s <a href="https://soundhub-by-black-lion-studios.web.app/security.html">security information</a>; only install a copy obtained from the official SoundHub website.</p>
+<h2>Check for updates</h2>
+<p>When SoundHub opens, it checks GitHub for a newer stable Mac release. It checks at most once every 24 hours and does not interrupt startup if GitHub is unavailable. If an update is available, SoundHub shows a popup with <strong>Accept</strong> and <strong>Decline</strong>. <strong>Decline</strong> dismisses that version. <strong>Accept</strong> opens the official installer download; open the ZIP, launch <strong>SoundHub Installer</strong>, and follow its prompts. The manager verifies the release and asks before installing. Quit SoundHub before choosing <strong>Install</strong> in the manager.</p>
+<h2>First launch</h2>
+<p>The first launch for a terms version shows a Terms and Privacy screen. Review the notice, then check both boxes and choose <strong>Agree and continue</strong> to use the app. SoundHub saves a PDF receipt at <code>~/Documents/SoundHub Legal Notices.pdf</code>. You can review the notice or export another receipt from <strong>Profile → Legal &amp; privacy</strong>.</p>
+<p>SoundHub opens on <strong>Home</strong>. The sidebar takes you to the main areas:</p>
+<ul>
+<li><strong>Home</strong> — the SoundHub catalog, search, sorting, and song actions.</li>
+<li><strong>SoundCloud</strong> — your SoundCloud uploads, likes, recent listening, playlists, and public-track search.</li>
+<li><strong>Song Tree</strong> — the parent song and its branches, when that catalog information is available.</li>
+<li><strong>MyHub</strong> — your SoundHub songs, branches, favorites, and votes when signed in to a SoundHub account.</li>
+<li><strong>Create</strong> — make a SoundHub song or branch.</li>
+<li><strong>Profile</strong> — SoundCloud connection, your SoundHub profile, and legal/privacy details.</li>
+</ul>
+<h2>Browse the SoundHub catalog</h2>
+<p>On <strong>Home</strong>, search the SoundHub catalog and change the sort order to find songs. Results load in pages; use <strong>Load more</strong> when it appears. Select a song to see its details and available actions. Depending on whether you are signed in and whether the song has playable audio, actions can include playing it, voting, favoriting, sharing it, or starting a branch.</p>
+<p>Open <strong>Song Tree</strong> to follow how a song and its branches are related. Select a version in the tree to view or play it when audio is available. You can drag to pan around the tree and use pinch or the zoom controls to change the view.</p>
+<p><strong>MyHub</strong> shows your account’s songs, branches, favorites, and votes when a SoundHub account is connected. Local preview information can be shown while signed out, but it stays on this Mac.</p>
+<h2>Connect SoundCloud</h2>
+<p>SoundCloud setup uses your own SoundCloud developer app. SoundHub does not ask for your SoundCloud password.</p>
 <ol>
-<li>Open <strong>Profile</strong> and find <strong>SoundCloud connection</strong>.</li>
-<li>Open <a href="https://soundcloud.com/you/apps">SoundCloud developer apps</a> and copy the Client ID and Client Secret for your own SoundCloud app.</li>
-<li>Paste both values into Profile. The Client Secret is saved in macOS Keychain.</li>
-<li>Copy the callback URL shown in Profile and add it as a Redirect URI in your SoundCloud app settings:</li>
+<li>Open <strong>Profile</strong> from the sidebar (or press <strong>⌘,</strong>).</li>
+<li>In <strong>SoundCloud connection</strong>, enter the Client ID and Client Secret from <a href="https://soundcloud.com/you/apps">SoundCloud developer apps</a>.</li>
+<li>In your SoundCloud app settings, add this exact Redirect URI:</li>
 </ol>
 <p><code>http://127.0.0.1:49832/callback</code></p>
 <ol>
-<li>Choose <strong>Connect SoundCloud</strong>. SoundHub opens SoundCloud in your browser so you can authorize your account.</li>
-<li>After authorization, choose whether SoundHub should save your session on this Mac for auto-login. You can change this in Profile later.</li>
+<li>In SoundHub, choose <strong>Save SoundCloud credentials</strong>, then <strong>Connect SoundCloud</strong>. A browser window opens so you can authorize your SoundCloud account.</li>
+<li>After authorization, SoundHub asks whether to save your session for auto-login on this Mac. Turn it on if you want SoundHub to reconnect when it opens. You can change this later in Profile.</li>
 </ol>
-<p>Each person uses their own SoundCloud app credentials. SoundHub does not ask for your SoundCloud password.</p>
-<h2>Browse your music</h2>
-<p>Open <strong>SoundCloud</strong> in the sidebar. The segmented library control switches between:</p>
+<p>SoundHub stores the Client ID on this Mac. The Client Secret and an optional saved session are stored in macOS Keychain. If you leave auto-login off, you may need to authorize SoundCloud again after quitting SoundHub.</p>
+<h2>Use the SoundCloud library</h2>
+<p>Open <strong>SoundCloud</strong> in the sidebar. The library has these sections:</p>
 <ul>
-<li><strong>Uploads</strong> — tracks uploaded to the connected SoundCloud account.</li>
-<li><strong>Explore</strong> — search SoundCloud&#x27;s public track catalog and page through matching results.</li>
-<li><strong>Likes</strong> — tracks liked on SoundCloud.</li>
-<li><strong>Recently Played</strong> — SoundCloud’s recent history combined with tracks played in SoundHub. SoundCloud supplies up to 25 recent tracks; SoundHub keeps up to 50 local play-history entries.</li>
-<li><strong>Playlists</strong> — personal playlists stored on this Mac. These playlists do not change your SoundCloud playlists.</li>
+<li><strong>Uploads</strong> — tracks uploaded by the connected account.</li>
+<li><strong>Explore</strong> — search SoundCloud’s public tracks. Type a search, then load more results to continue through the matches.</li>
+<li><strong>Likes</strong> — tracks liked by the connected account.</li>
+<li><strong>Recently Played</strong> — SoundCloud recent history and listening history saved by SoundHub on this Mac.</li>
+<li><strong>Playlists</strong> — playlists you create in SoundHub. These are local SoundHub playlists and do not edit playlists on SoundCloud.</li>
 </ul>
-<p>Use <strong>Explore</strong> to search public SoundCloud tracks; results are debounced while you type and can be paged with <strong>Load more results</strong>. In your other sections, the search box filters the selected collection locally. The <strong>Sort</strong> menu supports newest, title, and duration. <strong>Filter</strong> narrows the list by genre, visibility, and duration. Use <strong>Refresh</strong> and <strong>Load more</strong> to update paged collections.</p>
-<p>Select the information button on a track for artwork, artist, genre, duration, visibility, description, and its SoundCloud link. Public tracks also offer <strong>Create SoundHub song</strong> when a SoundHub server is configured. Uploads have an edit button and an <strong>Add to playlist</strong> menu.</p>
-<h2>Play and organize tracks</h2>
+<p>Search and filter controls depend on the selected section. Explore searches SoundCloud; in the other sections, search filters the tracks already in that list. Use <strong>Sort</strong> to change the order, and <strong>Filter</strong> to narrow results by genre, visibility, or duration. <strong>Refresh</strong> reloads the current collection. <strong>Load more</strong> appears when more results are available.</p>
+<p>Choose a track’s information button to see details such as its artwork, artist, genre, description, visibility, and SoundCloud link. Public tracks may also offer <strong>Create SoundHub song</strong> when SoundHub community features are available.</p>
+<h2>Play music and use the queue</h2>
 <ul>
-<li>Select <strong>Play</strong> on a track to play its SoundCloud stream in SoundHub.</li>
-<li>Select <strong>Add to queue</strong> to put a track after the current item.</li>
-<li>Use the player bar for play/pause, next/previous, seeking, shuffle, and repeat.</li>
-<li>Select multiple tracks to add them to the queue in selection order. Track URLs are resolved one by one, with progress and failures shown.</li>
-<li>Open the queue control to play or remove queued tracks, clear upcoming tracks, or drag tracks into a new order when shuffle is off.</li>
-<li>Supported Mac media controls can also pause, resume, skip, and seek.</li>
-<li>Select <strong>SoundCloud</strong> beside the player to open the original track on SoundCloud.</li>
+<li>Choose <strong>Play</strong> on a track to start playback in SoundHub.</li>
+<li>Choose <strong>Add to queue</strong> to play it after the current track.</li>
+<li>Use the player bar to pause or resume, skip tracks, seek, adjust volume, shuffle, and repeat.</li>
+<li>Select multiple tracks to queue them in selection order. SoundHub resolves each track and shows progress or any failures.</li>
+<li>Open the queue to play or remove a queued track, clear upcoming tracks, or drag tracks to reorder them. Drag reordering is available when shuffle is off.</li>
+<li>Supported Mac media controls can pause, resume, skip, and seek.</li>
+<li>Choose <strong>SoundCloud</strong> beside the player to open the original track on SoundCloud.</li>
 </ul>
-<p>SoundCloud does not provide an off-platform stream for every track. Some tracks may be unavailable because of their owner’s settings, regional restrictions, or SoundCloud playback rules. SoundHub shows an error and leaves the original SoundCloud link available when a stream cannot be played.</p>
-<h3>Personal playlists</h3>
-<p>Create a playlist under <strong>Playlists</strong>, or add a track from <strong>Uploads</strong>. Open a playlist to play all tracks, add all tracks to the current queue, or select and queue some tracks. You can reorder or remove tracks, pin playlists, and duplicate them. Playlist metadata is saved in <code>~/Library/Application Support/SoundHub/soundcloud-playlists.json</code>; the app does not copy the audio file.</p>
-<h3>Upload and edit</h3>
-<p>Use <strong>Upload track</strong> to choose an audio file, enter its title and optional artist, genre, and description, optionally attach JPG or PNG cover art up to 2 MB, choose public or private visibility, review the details, and watch upload progress. Large audio files are streamed from disk during upload. From <strong>Uploads</strong>, use the pencil button to edit an existing track’s details and visibility.</p>
-<p>Upload and edit access depends on SoundCloud authorizing the registered app and the connected account. If SoundCloud rejects an action, check the message shown in the app and verify the account and app permissions in SoundCloud.</p>
-<h3>Import a public track into SoundHub</h3>
-<p>Open a public SoundCloud track&#x27;s action menu or track details and choose <strong>Create SoundHub song</strong>. SoundHub opens Create with the track&#x27;s artist, genre, description, and permalink. It suggests a title that follows SoundHub&#x27;s 3–15 character title rules; review or edit it before saving. The original SoundCloud title and artist are retained in the SoundHub description. SoundHub saves the SoundCloud permalink as the track source, so it does not copy or upload the audio file.</p>
-<p>This action needs a configured SoundHub server and a signed-in SoundHub account. Private tracks are excluded because their SoundCloud URLs may contain access tokens and cannot be shared into the community catalog safely.</p>
-<h2>Profile and account settings</h2>
-<p>Profile shows your SoundCloud avatar and username, Client ID, callback URL, connection status, and auto-login setting. SoundHub fetches your SoundCloud avatar automatically. Choose <strong>Use SoundCloud image</strong> to apply it to your SoundHub profile image, or select a custom image.</p>
-<p>The <strong>Sign out of SoundCloud</strong> button signs the app out and clears its cached SoundCloud library and play history. Your Client ID and Client Secret remain on this Mac so you can connect again.</p>
+<p>Some SoundCloud tracks cannot be played in another app because of the owner’s settings, regional restrictions, or SoundCloud playback rules. If a track cannot play, use its SoundCloud link to open it there.</p>
+<h3>Make a personal playlist</h3>
+<p>Open <strong>SoundCloud → Playlists</strong> to create a playlist. Add tracks from Uploads, then open the playlist to play it, queue all of it, or select individual tracks to queue. You can reorder or remove tracks, pin a playlist, or duplicate it. Playlist details are stored on this Mac; SoundHub does not copy the audio files or change your SoundCloud playlists.</p>
+<h2>Upload or edit a SoundCloud track</h2>
+<p>You must be connected to SoundCloud. Choose <strong>Upload track</strong> from the SoundCloud page or the File menu, then:</p>
+<ol>
+<li>Select an audio file.</li>
+<li>Enter the track title and any artist, genre, or description details you want to include.</li>
+<li>Optionally select a JPG or PNG cover image up to 2 MB.</li>
+<li>Choose whether the track should be public or private, review the details, and start the upload.</li>
+</ol>
+<p>SoundHub shows upload progress. Large audio files are sent from disk rather than copied into a second full-size upload buffer. To edit a track, open <strong>Uploads</strong> and choose the pencil button on one of your tracks. SoundCloud decides which upload and edit actions are available to your account and registered app.</p>
+<h2>SoundHub community features</h2>
+<p>SoundHub community features are separate from SoundCloud. They use a SoundHub service and SoundHub account; connecting SoundCloud does not sign you in to SoundHub.</p>
+<p>When a SoundHub service is configured for this installation, you can browse its catalog, view song branches, and sign in or create an account from <strong>MyHub</strong>. Signing in enables account features such as syncing your songs, branches, favorites, and votes, and creating or branching community songs. Profile details can be saved locally while signed out and synced to your SoundHub account while signed in.</p>
+<p>Some installations may not have a SoundHub community service configured. In that case, community account actions are unavailable; SoundCloud browsing, uploads, playlists, and playback still work independently. Local preview content and profile information stay on this Mac and do not publish or sync to a community account.</p>
+<h3>Create a SoundHub song or branch</h3>
+<p>Use <strong>Create</strong> or the File menu to start a new song. To make a branch, first select a song in the catalog or Song Tree and choose its branch action. Fill in the title and the available song details, then save. Creating community content requires the SoundHub service and a signed-in SoundHub account. Local preview actions remain on this Mac.</p>
+<p>You can also start a SoundHub song from a <strong>public</strong> SoundCloud track by choosing <strong>Create SoundHub song</strong> in the track’s actions or details. SoundHub carries over available artist, genre, description, and the public SoundCloud link. Review the suggested title before saving. Private SoundCloud tracks are not imported.</p>
+<h2>Profile, downloads, and local files</h2>
+<p>Profile includes your SoundCloud connection and SoundHub profile. You can set a display name, contact email, artist bio, location, and HTTPS website. Contact email is not shown in the public profile preview. While signed out, profile details stay on this Mac; when signed in, they can sync to your SoundHub account.</p>
+<p>When SoundCloud is connected, Profile shows the connected account and avatar. You can use the SoundCloud image for your SoundHub profile or choose a different image. <strong>Sign out</strong> disconnects SoundCloud and clears its cached library and play history; your Client ID and Client Secret remain saved on this Mac.</p>
+<p>To download audio for a selected SoundHub song, use <strong>Download selected song audio</strong> from the File menu (or press <strong>⇧⌘E</strong>). Choose where to save the file in the macOS save dialog. A SoundCloud permalink is a link to SoundCloud, not a downloadable audio file, so it is not treated as one by this command.</p>
+<p>SoundHub keeps local app data under <code>~/Library/Application Support/SoundHub</code>. SoundCloud playlist information and SoundHub local preview data are stored on this Mac. Removing the app does not necessarily remove that data.</p>
 <h2>Keyboard shortcuts</h2>
+<p>Press <strong>⌘K</strong> to open Quick Actions, type a page or task name, and press <strong>Return</strong> to run the first match.</p>
 <table><thead><tr><th>Shortcut</th><th>Action</th></tr></thead><tbody>
+<tr><td>⌘K</td><td>Open Quick Actions</td></tr>
 <tr><td>⌘1</td><td>Home</td></tr>
 <tr><td>⌘2</td><td>SoundCloud</td></tr>
 <tr><td>⌘3</td><td>Song Tree</td></tr>
 <tr><td>⌘4</td><td>MyHub</td></tr>
-<tr><td>⌘5</td><td>Create</td></tr>
+<tr><td>⌘5</td><td>Create a SoundHub song</td></tr>
 <tr><td>⌘6</td><td>Profile</td></tr>
 <tr><td>⌘F</td><td>Focus search</td></tr>
 <tr><td>⇧⌘P</td><td>Play or pause</td></tr>
@@ -89,19 +131,18 @@ strong { color: #173c31; }
 <tr><td>⌘U</td><td>Upload a SoundCloud track</td></tr>
 <tr><td>⇧⌘E</td><td>Download selected song audio</td></tr>
 <tr><td>⇧⌘R</td><td>Refresh SoundCloud uploads</td></tr>
-<tr><td>⌘,</td><td>Open Settings… (Profile)</td></tr>
+<tr><td>⌘,</td><td>Open Profile / Settings</td></tr>
 </tbody></table>
-<p>The <strong>File</strong> menu includes song creation, playlist creation, uploads, audio download, and SoundCloud refresh. The <strong>SoundHub</strong> app menu includes Settings, MyHub, SoundCloud library, and SoundCloud connection actions.</p>
-<h2>If something goes wrong</h2>
+<p>The File menu also includes song and playlist creation, uploads, audio download, and SoundCloud refresh. The SoundHub app menu contains Profile, MyHub, SoundCloud, and account actions.</p>
+<h2>Troubleshooting</h2>
 <ul>
-<li><strong>Callback or redirect error:</strong> make sure the SoundCloud app’s Redirect URI exactly matches <code>http://127.0.0.1:49832/callback</code>.</li>
-<li><strong>Login or uploads stop working:</strong> return to SoundCloud and sign in again. An expired or revoked session requires authorization again.</li>
-<li><strong>No tracks appear:</strong> confirm the connected username in Profile, refresh the selected collection, and check the app’s error message.</li>
-<li><strong>A track will not play:</strong> open it on SoundCloud. Some tracks do not expose a stream for playback in another app.</li>
-<li><strong>Uploads or edits are rejected:</strong> check that the selected account owns the track and that SoundCloud permits the action for your app and account.</li>
-<li><strong>Offline:</strong> cached metadata for uploads, likes, and recent tracks can be viewed when available; playback and SoundCloud changes need an internet connection.</li>
+<li><strong>SoundCloud callback or redirect error:</strong> make sure the Redirect URI in your SoundCloud app exactly matches <code>http://127.0.0.1:49832/callback</code>.</li>
+<li><strong>SoundCloud sign-in or uploads stopped working:</strong> reconnect from SoundHub. The SoundCloud session may have expired or been revoked.</li>
+<li><strong>No tracks appear:</strong> check the connected SoundCloud username in Profile, refresh the selected section, and read any message shown in SoundHub.</li>
+<li><strong>A track will not play:</strong> try opening it on SoundCloud. Some tracks cannot be streamed to another app.</li>
+<li><strong>Upload or edit is rejected:</strong> confirm that the connected account owns the track and that SoundCloud allows the action for the account and app.</li>
+<li><strong>MyHub or community actions are unavailable:</strong> those features need a configured SoundHub service; SoundCloud connection alone does not enable them.</li>
+<li><strong>Offline:</strong> cached information may still be visible, but playback, SoundCloud changes, and remote SoundHub actions need a network connection.</li>
 </ul>
-<h2>SoundHub community pages</h2>
-<p>Home’s SoundHub catalog, Song Tree, MyHub, and Create are separate SoundHub community features. They are not required to sign in to SoundCloud or view your SoundCloud account library. SoundCloud uploads, likes, playlists, and playback continue to use your connected SoundCloud account directly.</p>
 </body>
 </html>

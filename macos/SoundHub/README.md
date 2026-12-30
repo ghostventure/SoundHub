@@ -4,7 +4,7 @@ SoundHub by Black Lion Studios: [soundhub-blsdesktop.web.app](https://soundhub-b
 
 Native SwiftUI SoundCloud account client for macOS, with SoundHub catalog workflows retained where a SoundHub backend is available. The app opens on Home, with the SoundCloud library and connection status surfaced there and in the sidebar. First launch presents a branded SoundCloud setup sheet; SoundCloud credentials are managed in Profile. User-created local content persists under `~/Library/Application Support/SoundHub`.
 
-The current macOS release is version 1.0.3 (build 4), requires macOS 13 or later, and includes public SoundCloud track discovery and optional upload cover art. It is ad-hoc signed and not notarized by Apple.
+The current source baseline is version 1.1.0 (build 1), requires macOS 13 or later, and includes public SoundCloud track discovery, optional upload cover art, and a startup GitHub update check. Version 1.1.0 is not yet published as a release. The public 1.0.3 release is ad-hoc signed and not notarized by Apple.
 
 The current interface includes Home with paginated search/sorting and track actions, a hierarchical Song Tree, MyHub collections, profile editing, song/branch creation, and a direct SoundCloud account library with uploads, likes, recent history, personal playlists, uploads/metadata management, direct playback, and a queue. SoundHub member actions require a configured backend and an authenticated account. The app uses an HttpOnly session cookie. First launch requires a versioned terms/privacy acknowledgment and creates a local PDF receipt; see [`docs/SOUNDHUB_MACOS_LEGAL_TERMS.md`](../../docs/SOUNDHUB_MACOS_LEGAL_TERMS.md) for the draft terms, privacy summary, official references, and publisher launch checklist.
 

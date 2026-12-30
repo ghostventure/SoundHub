@@ -1,5 +1,11 @@
 # SoundHub for macOS — Change Notes
 
+## 1.1.0 · source baseline · 2026-12-30
+
+- Added a quiet GitHub stable-release check at app startup, limited to once per day.
+- When a newer stable version is available, SoundHub presents **Accept** and **Decline**. Declining suppresses that version; accepting opens the official Firebase installer download, whose manager verifies the GitHub release before offering installation.
+- Set the source version to 1.1.0 (build 1). This is a source baseline; no 1.1.0 release has been published.
+
 ## 1.0.3 · 2026-12-28
 
 - Added a versioned first-run Terms and Privacy acknowledgment, an age/guardian self-confirmation, and a local consent PDF saved automatically to `~/Documents/SoundHub Legal Notices.pdf`.

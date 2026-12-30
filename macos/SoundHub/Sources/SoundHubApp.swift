@@ -9,6 +9,7 @@ struct SoundHubApp: App {
     @NSApplicationDelegateAdaptor(SoundHubSingleInstanceDelegate.self) private var singleInstanceDelegate
     @StateObject private var viewModel = SoundHubViewModel()
     @StateObject private var soundCloudAccount = SoundCloudAccountModel()
+    @StateObject private var updateManager = SoundHubUpdateManager()
 
     var body: some Scene {
         WindowGroup {
@@ -17,11 +18,119 @@ struct SoundHubApp: App {
                 .environmentObject(soundCloudAccount)
                 .frame(minWidth: 980, minHeight: 680)
                 .preferredColorScheme(.dark)
+                .task { await updateManager.checkAutomatically() }
+                .alert("SoundHub update available", isPresented: $updateManager.isShowingUpdate) {
+                    Button("Decline", role: .cancel) { updateManager.declineUpdate() }
+                    Button("Accept") { updateManager.acceptUpdate() }
+                } message: {
+                    Text(updateManager.updateMessage)
+                }
         }
         .windowStyle(.titleBar)
         .commands {
             SoundHubCommands()
         }
+    }
+}
+
+private struct SoundHubGitHubRelease: Decodable {
+    let tagName: String
+    let draft: Bool
+    let prerelease: Bool
+    let author: SoundHubGitHubUser
+
+    private enum CodingKeys: String, CodingKey {
+        case tagName = "tag_name"
+        case draft
+        case prerelease
+        case author
+    }
+}
+
+private struct SoundHubGitHubUser: Decodable {
+    let login: String
+}
+
+@MainActor
+private final class SoundHubUpdateManager: ObservableObject {
+    @Published var isShowingUpdate = false
+    @Published private(set) var updateMessage = ""
+
+    private let releaseURL = URL(string: "https://api.github.com/repos/ghostventure/SoundHub/releases/latest")!
+    private let installerURL = URL(string: "https://soundhub-by-black-lion-studios.web.app/downloads/SoundHub-Installation-Manager-macOS-1.0.3.zip")!
+    private let lastCheckKey = "SoundHubLastGitHubUpdateCheck"
+    private let dismissedTagKey = "SoundHubDismissedGitHubUpdateTag"
+    private var checkedThisLaunch = false
+    private var availableTag: String?
+
+    func checkAutomatically() async {
+        guard !checkedThisLaunch else { return }
+        checkedThisLaunch = true
+
+        let defaults = UserDefaults.standard
+        if let lastCheck = defaults.object(forKey: lastCheckKey) as? Date,
+           Date().timeIntervalSince(lastCheck) < 24 * 60 * 60 {
+            return
+        }
+        defaults.set(Date(), forKey: lastCheckKey)
+
+        var request = URLRequest(url: releaseURL, timeoutInterval: 10)
+        request.setValue("application/vnd.github+json", forHTTPHeaderField: "Accept")
+        request.setValue("SoundHub-macOS/1.0", forHTTPHeaderField: "User-Agent")
+
+        do {
+            let (data, response) = try await URLSession.shared.data(for: request)
+            guard let httpResponse = response as? HTTPURLResponse,
+                  (200..<300).contains(httpResponse.statusCode) else { return }
+            let release = try JSONDecoder().decode(SoundHubGitHubRelease.self, from: data)
+            guard !release.draft,
+                  !release.prerelease,
+                  release.author.login.caseInsensitiveCompare("ghostventure") == .orderedSame,
+                  Self.isValidVersion(release.tagName),
+                  let installedVersion = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String,
+                  Self.isNewer(release.tagName, than: installedVersion),
+                  defaults.string(forKey: dismissedTagKey) != release.tagName else { return }
+
+            availableTag = release.tagName
+            updateMessage = "SoundHub \(release.tagName) is available. Accept opens the official installer download. The installer verifies the release and asks before installing; quit SoundHub before choosing Install. Decline dismisses this version."
+            isShowingUpdate = true
+        } catch {
+            // Update checks are optional; network or GitHub failures should not interrupt startup.
+        }
+    }
+
+    func declineUpdate() {
+        if let availableTag {
+            UserDefaults.standard.set(availableTag, forKey: dismissedTagKey)
+        }
+        isShowingUpdate = false
+    }
+
+    func acceptUpdate() {
+        isShowingUpdate = false
+        NSWorkspace.shared.open(installerURL)
+    }
+
+    private static func isValidVersion(_ value: String) -> Bool {
+        versionComponents(value) != nil
+    }
+
+    private static func isNewer(_ candidate: String, than installed: String) -> Bool {
+        guard let candidateParts = versionComponents(candidate),
+              let installedParts = versionComponents(installed) else { return false }
+        for (candidatePart, installedPart) in zip(candidateParts, installedParts) {
+            if candidatePart != installedPart { return candidatePart > installedPart }
+        }
+        return false
+    }
+
+    private static func versionComponents(_ value: String) -> [Int]? {
+        let normalized = value.hasPrefix("v") ? String(value.dropFirst()) : value
+        let parts = normalized.split(separator: ".")
+        guard parts.count == 3 else { return nil }
+        let values = parts.compactMap { Int($0) }
+        guard values.count == 3 else { return nil }
+        return values
     }
 }
 
