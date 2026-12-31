@@ -57,7 +57,7 @@ private final class SoundHubUpdateManager: ObservableObject {
     @Published private(set) var updateMessage = ""
 
     private let releaseURL = URL(string: "https://api.github.com/repos/ghostventure/SoundHub/releases/latest")!
-    private let installerURL = URL(string: "https://soundhub-by-black-lion-studios.web.app/downloads/SoundHub-Installation-Manager-macOS-1.0.3.zip")!
+    private let installerURL = URL(string: "https://soundhub-by-black-lion-studios.web.app/downloads/SoundHub-Installation-Manager-macOS-1.1.0.zip")!
     private let lastCheckKey = "SoundHubLastGitHubUpdateCheck"
     private let dismissedTagKey = "SoundHubDismissedGitHubUpdateTag"
     private var checkedThisLaunch = false

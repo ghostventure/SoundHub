@@ -16,7 +16,7 @@ SoundHub for Mac is made by Black Lion Studios: [soundhub-blsdesktop.web.app](ht
 
 ## Download and install
 
-From the Mac download card on the SoundHub website, download the [macOS Installation Manager](https://soundhub-by-black-lion-studios.web.app/downloads/SoundHub-Installation-Manager-macOS-1.0.3.zip) ZIP. Its [SHA-256 checksum](https://soundhub-by-black-lion-studios.web.app/downloads/SoundHub-Installation-Manager-macOS-1.0.3.zip.sha256) is posted beside the download. Open the ZIP and launch **SoundHub Installer**. The manager downloads the latest stable SoundHub disk image from the official release and checks its SHA-256 digest before offering **Install** or **Later**. Choose **Install** to continue. Keep SoundHub closed during an update.
+From the Mac download card on the SoundHub website, download the [macOS Installation Manager](https://soundhub-by-black-lion-studios.web.app/downloads/SoundHub-Installation-Manager-macOS-1.1.0.zip) ZIP. Its [SHA-256 checksum](https://soundhub-by-black-lion-studios.web.app/downloads/SoundHub-Installation-Manager-macOS-1.1.0.zip.sha256) is posted beside the download. Open the ZIP and launch **SoundHub Installer**. The manager downloads the latest stable SoundHub disk image from the official release and checks its SHA-256 digest before offering **Install** or **Later**. Choose **Install** to continue. Keep SoundHub closed during an update.
 
 The manager opens SoundHub after installation. Both the current manager and app are ad-hoc signed and not notarized by Apple. The installer does not turn off macOS security checks. If macOS blocks an open, follow the site's [security information](https://soundhub-by-black-lion-studios.web.app/security.html); only install a copy obtained from the official SoundHub website.
 

@@ -6,7 +6,7 @@ For the repeatable build and publish sequence, see [the macOS release process](M
 
 - The live website is <https://soundhub-by-black-lion-studios.web.app/>. Its Windows and Mac download buttons serve small manager files from Firebase; neither button serves a SoundHub app payload.
 - Windows manager: <https://soundhub-by-black-lion-studios.web.app/downloads/SoundHub-Installation-Manager-Windows-1.1.0.exe>. It fetches the separate Windows package from the [GitHub v1.1.0 release](https://github.com/ghostventure/soundcloud-desktop/releases/tag/v1.1.0).
-- Mac manager: <https://soundhub-by-black-lion-studios.web.app/downloads/SoundHub-Installation-Manager-macOS-1.0.3.zip>. This manager checks GitHub’s latest stable release and fetches/verifies the universal `SoundHub-macOS-1.1.0-build1.dmg` from [GitHub v1.1.0](https://github.com/ghostventure/SoundHub/releases/tag/v1.1.0), then offers **Install** or **Later**.
+- Mac manager: <https://soundhub-by-black-lion-studios.web.app/downloads/SoundHub-Installation-Manager-macOS-1.1.0.zip>. This manager checks GitHub’s latest stable release and fetches/verifies the universal `SoundHub-macOS-1.1.0-build1.dmg` from [GitHub v1.1.0](https://github.com/ghostventure/SoundHub/releases/tag/v1.1.0), then offers **Install** or **Later**.
 - Firebase serves each manager's `.sha256` sidecar. The manager releases and app payloads stay on GitHub; musicians do not have to browse GitHub.
 - Current Mac app release: **1.1.0 (Build 1)**. It is ad-hoc signed and not notarized by Apple. The manager ZIP contains only `SoundHub Installer.app`; it does not bundle `SoundHub.app` or the DMG.
 - The source of truth for the live website is the local `SoundHubMarketingSite` workspace, not the old reconstructed `/tmp/soundhub-firebase-site` tree.
@@ -19,7 +19,7 @@ For the repeatable build and publish sequence, see [the macOS release process](M
 - Windows 1.0.1 PDF guide: <https://soundhub-by-black-lion-studios.web.app/SoundHub-User-Guide-1.0.1.pdf>.
 - Mac online guide: <https://soundhub-by-black-lion-studios.web.app/mac-guide.html>.
 - Mac PDF guide: <https://soundhub-by-black-lion-studios.web.app/SoundHub-Mac-User-Guide.pdf>.
-- Mac installation manager ZIP: <https://soundhub-by-black-lion-studios.web.app/downloads/SoundHub-Installation-Manager-macOS-1.0.3.zip>.
+- Mac installation manager ZIP: <https://soundhub-by-black-lion-studios.web.app/downloads/SoundHub-Installation-Manager-macOS-1.1.0.zip>.
 
 ## Firebase hosting
 

@@ -8,7 +8,8 @@ INFO_PLIST="$REPO_ROOT/macos/SoundHubBootstrap/Info.plist"
 OUTPUT_ROOT=${SOUNDHUB_BOOTSTRAP_OUTPUT_DIR:-"$REPO_ROOT/dist/bootstrap-manager"}
 APP_NAME="SoundHub Installer.app"
 APP_PATH="$OUTPUT_ROOT/$APP_NAME"
-ZIP_PATH="$REPO_ROOT/dist/SoundHub-Installation-Manager-macOS-1.0.3.zip"
+VERSION=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$INFO_PLIST")
+ZIP_PATH="$REPO_ROOT/dist/SoundHub-Installation-Manager-macOS-$VERSION.zip"
 
 if [ ! -f "$SOURCE" ] || [ ! -f "$INFO_PLIST" ]; then
   echo "Bootstrap manager source or Info.plist is missing." >&2

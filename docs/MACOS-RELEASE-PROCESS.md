@@ -6,7 +6,7 @@ This runbook describes how to build and publish the native SoundHub Mac app. Fir
 
 Update `CFBundleShortVersionString` in `macos/SoundHub/Info.plist` and `CURRENT_PROJECT_VERSION` in `macos/SoundHub/SoundHub.xcodeproj/project.pbxproj`. Keep the release tag as `vX.Y.Z`, and use a build number that matches `CFBundleVersion`.
 
-Update the release notes, Mac user guide, and any website copy that names the current app version. The Firebase manager ZIP can stay at its own manager version when it resolves the latest stable GitHub release dynamically.
+Update the release notes, Mac user guide, and any website copy that names the current app version. Update `macos/SoundHubBootstrap/Info.plist` to the manager release version and build number. The public manager ZIP is versioned separately from the app DMG, but this release keeps both at 1.1.0.
 
 ## 2. Build a universal Release app
 
@@ -75,6 +75,6 @@ After publication, inspect GitHub's release JSON: verify `draft=false`, `prerele
 
 ## 5. Verify the website and updater path
 
-The public website should link to the Firebase Mac Installation Manager ZIP and its checksum. The manager downloads the latest stable DMG from GitHub, verifies its SHA-256 and size, then offers **Install** or **Later**. Keep the full app DMG on GitHub rather than copying it to Firebase.
+The public website should link to the Firebase Mac Installation Manager ZIP and its checksum. Build the universal manager ZIP with `./scripts/build-bootstrap-manager.sh`; the script reads its version from `macos/SoundHubBootstrap/Info.plist` and writes the ZIP and checksum in `dist/`. Copy that manager ZIP and sidecar to the marketing site under `/downloads/`, update homepage, Mac guide, FAQ, and Firebase deployment notes, then deploy Hosting. The manager downloads the latest stable DMG from GitHub, verifies its SHA-256 and size, then offers **Install** or **Later**. Keep the full app DMG on GitHub rather than copying it to Firebase.
 
-Download the live manager ZIP and compare its SHA-256 with the Firebase sidecar. Confirm the live homepage, Mac guide, and FAQ show the current app version. Confirm GitHub's `/releases/latest` route returns `vX.Y.Z`, and that the release DMG's downloaded hash matches the sidecar and GitHub digest. Keep SoundHub closed during installation.
+Download the live versioned manager ZIP and compare its SHA-256 with the Firebase sidecar. Confirm the manager bundle reports the intended manager version and build. Confirm the live homepage, Mac guide, and FAQ show the current app version. Confirm GitHub's `/releases/latest` route returns `vX.Y.Z`, and that the release DMG's downloaded hash matches the sidecar and GitHub digest. Keep SoundHub closed during installation.
