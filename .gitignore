@@ -3,8 +3,8 @@ bower_components
 .DS_Store
 /app/build/*
 dist/bootstrap-manager/
-dist/SoundHub-Installation-Manager-macOS-1.0.3.zip
-dist/SoundHub-Installation-Manager-macOS-1.0.3.zip.sha256
+dist/SoundHub-Installation-Manager-macOS-*.zip
+dist/SoundHub-Installation-Manager-macOS-*.zip.sha256
 soundhub.sqlite
 test.sqlite
 API.txt
