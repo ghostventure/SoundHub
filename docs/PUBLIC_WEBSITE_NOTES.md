@@ -1,12 +1,12 @@
 # SoundHub website and macOS release notes
 
-## Latest update · 2026-12-28 · Manager-only downloads
+## Latest update · 2026-12-30 · Mac 1.1.0 (Build 1) release
 
 - The live website is <https://soundhub-by-black-lion-studios.web.app/>. Its Windows and Mac download buttons serve small manager files from Firebase; neither button serves a SoundHub app payload.
 - Windows manager: <https://soundhub-by-black-lion-studios.web.app/downloads/SoundHub-Installation-Manager-Windows-1.0.3.exe>. It fetches the separate Windows package from the [GitHub v1.0.3 release](https://github.com/ghostventure/soundcloud-desktop/releases/tag/v1.0.3).
-- Mac manager: <https://soundhub-by-black-lion-studios.web.app/downloads/SoundHub-Installation-Manager-macOS-1.0.3.zip>. It fetches and verifies the universal `SoundHub-macOS-1.0.3-build4.dmg` from the [GitHub v1.0.3 release](https://github.com/ghostventure/SoundHub/releases/tag/v1.0.3), then offers **Install** or **Later**.
+- Mac manager: <https://soundhub-by-black-lion-studios.web.app/downloads/SoundHub-Installation-Manager-macOS-1.0.3.zip>. This manager checks GitHub’s latest stable release and fetches/verifies the universal `SoundHub-macOS-1.1.0-build1.dmg` from [GitHub v1.1.0](https://github.com/ghostventure/SoundHub/releases/tag/v1.1.0), then offers **Install** or **Later**.
 - Firebase serves each manager's `.sha256` sidecar. The manager releases and app payloads stay on GitHub; musicians do not have to browse GitHub.
-- The Mac app is ad-hoc signed and not notarized by Apple. The manager ZIP contains only `SoundHub Installer.app`; it does not bundle `SoundHub.app` or the DMG.
+- Current Mac app release: **1.1.0 (Build 1)**. It is ad-hoc signed and not notarized by Apple. The manager ZIP contains only `SoundHub Installer.app`; it does not bundle `SoundHub.app` or the DMG.
 - The source of truth for the live website is the local `SoundHubMarketingSite` workspace, not the old reconstructed `/tmp/soundhub-firebase-site` tree.
 
 ## Live addresses

@@ -8,3 +8,7 @@ dist/SoundHub-Installation-Manager-macOS-1.0.3.zip.sha256
 soundhub.sqlite
 test.sqlite
 API.txt
+
+# Generated macOS release artifacts
+dist/SoundHub-macOS-*.dmg
+dist/SoundHub-macOS-*.dmg.sha256

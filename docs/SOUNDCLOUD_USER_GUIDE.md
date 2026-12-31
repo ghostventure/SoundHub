@@ -1,5 +1,7 @@
 # SoundHub for Mac — User Guide
 
+**Current release: 1.1.0 (Build 1) | macOS 13+ | Intel and Apple silicon**
+
 SoundHub brings together a community music catalog and your SoundCloud account. You can browse and play SoundCloud music, manage your own SoundCloud library, and use SoundHub community features when a SoundHub service is available.
 
 SoundHub for Mac is made by Black Lion Studios: [soundhub-blsdesktop.web.app](https://soundhub-blsdesktop.web.app)
