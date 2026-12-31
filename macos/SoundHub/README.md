@@ -22,4 +22,4 @@ The existing SoundHub wave mark is used in the window and macOS Dock. Open `Soun
 
 Key shortcuts include ⌘K for searchable Quick Actions, ⌘1–⌘6 for navigation, ⌘F to focus search, ⇧⌘P for play/pause, ⌥⌘←/→ for previous/next, ⌥⌘N for a new song, ⇧⌘N for a new playlist, ⌘U for upload, ⇧⌘E to download the selected song's audio, ⇧⌘R to refresh SoundCloud uploads, and ⌘, to open Profile.
 
-See [the SoundCloud user guide](../../docs/SOUNDCLOUD_USER_GUIDE.md) for setup and app workflows.
+See [the SoundCloud user guide](../../docs/SOUNDCLOUD_USER_GUIDE.md) for setup and app workflows, and the [macOS release process](../../docs/MACOS-RELEASE-PROCESS.md) for build and publishing steps.

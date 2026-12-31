@@ -18,3 +18,7 @@ Download the macOS Installation Manager from the [SoundHub website](https://soun
 - `SoundHub-macOS-1.1.0-build1.dmg.sha256` — SHA-256 checksum sidecar.
 
 The DMG is ad-hoc signed and has not been notarized by Apple. macOS may display a security warning. Only use a copy obtained through the official SoundHub website or this repository.
+
+## Repeat the release process
+
+See the [macOS release process](MACOS-RELEASE-PROCESS.md) for the version, universal build, DMG checksum, GitHub release, and live website verification steps.
