@@ -14,4 +14,4 @@ Build and package a universal `arm64` + `x86_64` manager-only ZIP with:
 ./scripts/build-bootstrap-manager.sh
 ```
 
-Output is `dist/SoundHub-Installation-Manager-macOS-1.1.0.zip` with a `.sha256` file. The manager is ad-hoc signed for local launching and is not notarized. A SHA-256 digest from GitHub release metadata confirms the asset bytes match that metadata; it does not establish a publisher signature or identity. The actual SoundHub DMG is not part of the ZIP.
+Output is `dist/SoundHub-Installation-Manager-macOS-1.1.0.zip` with a `.sha256` file. The manager is ad-hoc signed for local launching and is not notarized. A SHA-256 digest from GitHub release metadata confirms the asset bytes match that metadata; it does not establish a publisher signature or identity. The actual SoundHub DMG is not part of the ZIP. See the cross-platform [installation flow](https://github.com/ghostventure/soundcloud-desktop/blob/main/docs/INSTALLATION-FLOW.md) for how the website manager retrieves and installs SoundHub.
